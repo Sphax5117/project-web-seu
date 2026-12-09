@@ -1,4 +1,14 @@
-# project-web-seu
+# project-web-seu — SEU Campus Food Delivery Platform
+
+Peer-to-peer campus food delivery web application for **Southeast University (Jiulonghu Campus)** built with Vue 3, Vue Router, and Vite.
+
+## Design System & Reusable Templates
+
+- **Style Bible:** See [`STYLE_BIBLE.md`](./STYLE_BIBLE.md) for the locked **Jiulonghu Heritage** aesthetic, color tokens, typography rules, generous spacing standards, and copy-paste page templates.
+- **Agent Guide:** See [`AGENTS.md`](./AGENTS.md) for automated coding conventions.
+- **CSS Tokens & Utilities:** [`src/styles/tokens.css`](./src/styles/tokens.css) and [`src/styles/components.css`](./src/styles/components.css).
+- **Reusable UI Components (`@/components/ui`):** `PageHeader`, `BaseCard`, `StatusBadge`, `EscrowCard`, and `CountdownBanner` in [`src/components/ui/`](./src/components/ui/).
+- **Dev Server Port:** Configured to `5174` in [`vite.config.js`](./vite.config.js) (view live component reference on `/`).
 
 This template should help get you started developing with Vue 3 in Vite.
 
