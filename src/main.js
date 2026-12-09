@@ -1,10 +1,11 @@
-import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router/index.js'
-import './style.css'
+import { createApp } from "vue";
+import App from "./App.vue";
+import router from "./router/index.js";
+import { initAuth } from "./stores/auth";
+import "./style.css";
 
-const app = createApp(App)
+initAuth();
 
-app.use(router)
-
-app.mount('#app')
+const app = createApp(App);
+app.use(router);
+app.mount("#app");

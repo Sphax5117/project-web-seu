@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320">
+  <rect width="480" height="320" fill="#F3EDE2"/>
+  <rect x="70" y="24" width="340" height="272" rx="12" fill="#FFFFFF" stroke="#DFD7C7" stroke-width="2"/>
+  <rect x="70" y="24" width="340" height="44" rx="12" fill="#14452F"/>
+  <rect x="70" y="56" width="340" height="12" fill="#14452F"/>
+  <rect x="70" y="64" width="340" height="4" fill="#D98A1C"/>
+  <text x="240" y="51" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="14" font-weight="700">SEU TAOYUAN CANTEEN · WINDOW RECEIPT</text>
+  <text x="96" y="102" fill="#18221D" font-family="monospace" font-size="13" font-weight="700">STALL #04 · JINLING CRISPY DUCK</text>
+  <text x="96" y="124" fill="#48574F" font-family="monospace" font-size="12">TICKET: #TC-2048   CAMPUS CARD PAID</text>
+  <line x1="96" y1="140" x2="384" y2="140" stroke="#DFD7C7" stroke-dasharray="4 4"/>
+  <text x="96" y="166" fill="#18221D" font-family="monospace" font-size="13">1x Crispy Duck &amp; Rice         ¥15.00</text>
+  <text x="96" y="190" fill="#18221D" font-family="monospace" font-size="13">1x Marinated Lava Egg          ¥2.50</text>
+  <line x1="96" y1="210" x2="384" y2="210" stroke="#DFD7C7" stroke-dasharray="4 4"/>
+  <text x="96" y="236" fill="#14452F" font-family="monospace" font-size="15" font-weight="700">CANTEEN TOTAL PAID            ¥17.50</text>
+  <rect x="96" y="254" width="160" height="24" rx="12" fill="#E3F5EB" stroke="#A8DFC0"/>
+  <text x="176" y="270" text-anchor="middle" fill="#16653B" font-family="monospace" font-size="11" font-weight="700">VERIFIED WINDOW STAMP</text>
+</svg>

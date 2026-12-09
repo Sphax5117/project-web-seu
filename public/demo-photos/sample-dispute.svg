@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320">
+  <rect width="480" height="320" fill="#FCEAEA"/>
+  <rect x="44" y="34" width="392" height="252" rx="14" fill="#FFFFFF" stroke="#EEB8B8" stroke-width="2"/>
+  <rect x="120" y="76" width="240" height="122" rx="12" fill="#F3EDE2" stroke="#C4B8A1" stroke-width="2"/>
+  <path d="M168 112 L212 150 L256 122 L310 162" fill="none" stroke="#A62929" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="318" cy="170" r="14" fill="#FCEAEA" stroke="#A62929" stroke-width="2"/>
+  <text x="318" y="175" text-anchor="middle" fill="#A62929" font-family="monospace" font-size="14" font-weight="700">!</text>
+  <rect x="120" y="218" width="240" height="36" rx="8" fill="#FCEAEA" stroke="#EEB8B8"/>
+  <text x="240" y="241" text-anchor="middle" fill="#A62929" font-family="monospace" font-size="12" font-weight="700">DAMAGED LID / SPILL EVIDENCE</text>
+  <text x="240" y="60" text-anchor="middle" fill="#48574F" font-family="monospace" font-size="12" font-weight="700">BUYER DISPUTE EVIDENCE UPLOAD</text>
+</svg>

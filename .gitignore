@@ -37,3 +37,8 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Environment & Runtime Uploads
+.env
+uploads/*
+!uploads/.gitkeep

@@ -8,6 +8,7 @@ import ClientOrderList from "@/components/ClientOrderList.vue";
 import ClientOrderItem from "@/components/ClientOrderItem.vue";
 import DeliveryAvailableOrder from "@/components/DeliveryAvailableOrder.vue";
 import DeliveryCurrentOrder from "@/components/DeliveryCurrentOrder.vue";
+import AdminDashboard from "@/components/AdminDashboard.vue";
 import NotFound from "@/components/NotFound.vue";
 
 const router = createRouter({
@@ -54,6 +55,11 @@ const router = createRouter({
       path: "/balance",
       name: "Balance",
       component: Balance,
+    },
+    {
+      path: "/admin",
+      name: "AdminDashboard",
+      component: AdminDashboard,
     },
     {
       path: "/:pathMatch(.*)*",
