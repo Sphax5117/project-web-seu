@@ -35,7 +35,7 @@ defineProps({
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-5);
-  margin-bottom: var(--space-7);
+  margin-bottom: var(--space-3);
 }
 
 .page-header-copy {

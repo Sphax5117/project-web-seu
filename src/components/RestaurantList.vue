@@ -3,11 +3,12 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import { apiRequest } from "@/services/api";
+import { cleanStallName } from "@/utils/format";
 
 const route = useRoute();
 const areaFilter = ref("All");
 const searchQuery = ref(String(route.query.q || ""));
-const sortBy = ref("recommended"); // 'recommended' | 'eta' | 'rating'
+const sortBy = ref("recommended");
 const stalls = ref([]);
 const loading = ref(true);
 const errorMsg = ref("");
@@ -62,17 +63,7 @@ onMounted(loadCanteens);
 <template>
   <div class="seu-page">
     <div class="seu-container seu-stack-lg">
-      <PageHeader
-        eyebrow="JIULONGHU CANTEENS · MODULE 1"
-        title="Browse Open Canteen Stalls"
-        subtitle="Explore verified canteen windows across Taoyuan, Meiyuan, and Juyuan. Click any window to customize your mains, sides, and drinks."
-      >
-        <template #actions>
-          <router-link :to="{ name: 'ClientOrderList' }" class="seu-btn seu-btn-secondary">
-            My Orders →
-          </router-link>
-        </template>
-      </PageHeader>
+      <PageHeader title="Canteens" />
 
       <div class="filter-bar">
         <div class="seu-segmented" role="tablist" aria-label="Filter by campus canteen area">
@@ -96,18 +87,18 @@ onMounted(loadCanteens);
           />
           <select v-model="sortBy" class="seu-select sort-select" aria-label="Sort stalls">
             <option value="recommended">Recommended</option>
-            <option value="eta">Fastest ETA</option>
-            <option value="rating">Top Rated</option>
+            <option value="eta">Fastest</option>
+            <option value="rating">Top rated</option>
           </select>
         </div>
       </div>
 
       <p v-if="errorMsg" class="seu-muted" style="color: var(--danger-fg)">{{ errorMsg }}</p>
-      <p v-else-if="loading" class="seu-muted">Loading open Jiulonghu canteens...</p>
+      <p v-else-if="loading" class="seu-muted">Loading canteens...</p>
 
       <div v-else-if="!filteredStalls.length" class="seu-card">
         <p class="seu-muted" style="margin: 0">
-          No canteen stalls matched "{{ searchQuery }}". Clear your filter to browse all 6 Jiulonghu windows.
+          No stalls matched "{{ searchQuery }}".
         </p>
       </div>
 
@@ -119,35 +110,23 @@ onMounted(loadCanteens);
           class="stall-card"
         >
           <div class="stall-banner">
-            <img :src="stall.imageUrl" :alt="stall.stallName" class="stall-art" />
-            <div class="stall-badges">
-              <StatusBadge :status="stall.isOpen ? 'OPEN' : 'SOLD_OUT'" :label="stall.isOpen ? 'Open Now' : 'Closed'" />
-              <span class="mono eta-chip">ETA {{ stall.estimatedTotalMinutes }}m</span>
-            </div>
+            <img :src="stall.imageUrl" :alt="cleanStallName(stall.stallName)" class="stall-art" />
           </div>
 
           <div class="stall-content">
             <div class="seu-between">
-              <span class="seu-eyebrow" style="margin-bottom: 0">{{ stall.canteenName }}</span>
-              <span class="mono rating-badge">★ {{ stall.rating.toFixed(2) }} · {{ stall.monthlyOrders }}+</span>
+              <h2 class="stall-title">{{ cleanStallName(stall.stallName) }}</h2>
+              <StatusBadge v-if="!stall.isOpen" status="SOLD_OUT" label="Closed" />
             </div>
 
-            <h2 class="stall-title">{{ stall.stallName }}</h2>
-            <p class="seu-muted" style="margin: 0; font-size: 0.9rem">
-              {{ stall.cuisineTag }} · {{ stall.canteenLocation }} · Hours {{ stall.openHours }}
+            <p class="seu-muted" style="margin: 0; font-size: 0.92rem">
+              {{ stall.canteenName }} · {{ stall.cuisineTag }}
             </p>
 
-            <div class="sample-pills">
-              <span v-for="item in stall.sampleItems" :key="item.itemId" class="dish-pill">
-                {{ item.name }} <strong class="mono">¥{{ item.price.toFixed(2) }}</strong>
-              </span>
-            </div>
-
             <div class="stall-footer">
-              <span class="mono seu-muted" style="font-size: 0.82rem">
-                {{ stall.itemCount }} dishes · ¥3.00 delivery fee
+              <span class="seu-muted" style="font-size: 0.85rem">
+                ~{{ stall.estimatedTotalMinutes }} min · ★ {{ stall.rating.toFixed(1) }} · {{ stall.openHours }}
               </span>
-              <span class="seu-btn seu-btn-primary seu-btn-sm">Explore Menu →</span>
             </div>
           </div>
         </router-link>
@@ -200,86 +179,33 @@ onMounted(loadCanteens);
 }
 
 .stall-banner {
-  position: relative;
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border-color);
 }
 
 .stall-art {
   width: 100%;
-  height: 170px;
+  height: 180px;
   object-fit: cover;
   display: block;
-}
-
-.stall-badges {
-  position: absolute;
-  left: 1rem;
-  right: 1rem;
-  bottom: 0.85rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.eta-chip {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-pill);
-  padding: 0.28rem 0.75rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  box-shadow: var(--shadow-sm);
 }
 
 .stall-content {
   padding: 1.5rem 1.65rem;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.5rem;
   flex: 1;
 }
 
 .stall-title {
-  font-size: 1.32rem;
+  font-size: 1.28rem;
   margin: 0;
   color: var(--text-primary);
 }
 
-.rating-badge {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--warning-fg);
-  background: var(--warning-bg);
-  border: 1px solid var(--warning-border);
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--radius-pill);
-}
-
-.sample-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.25rem;
-}
-
-.dish-pill {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  padding: 0.3rem 0.6rem;
-}
-
 .stall-footer {
   margin-top: auto;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  padding-top: 0.75rem;
 }
 </style>

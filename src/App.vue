@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from "vue";
 import { useRouter } from "vue-router";
-import { StatusBadge } from "@/components/ui";
 import { authState, dismissToast, logoutUser } from "@/stores/auth";
 
 const router = useRouter();
@@ -22,11 +21,7 @@ function handleSignOut() {
     <nav class="app-nav" aria-label="Primary route navigation">
       <div class="app-nav-inner">
         <router-link :to="{ name: 'HomePage' }" class="app-brand">
-          <span class="app-brand-mark" aria-hidden="true">SEU</span>
-          <div class="app-brand-copy">
-            <span class="app-brand-label">Jiulonghu Eats</span>
-            <span class="app-brand-sub mono">Campus Delivery · Escrow</span>
-          </div>
+          <span class="app-brand-name">SEU Delivery Service</span>
         </router-link>
 
         <div class="app-nav-links">
@@ -73,7 +68,7 @@ function handleSignOut() {
               class="nav-button"
               :to="{ name: 'DeliveryAvailableOrder' }"
             >
-              <button type="button">Runner Pool</button>
+              <button type="button">Available</button>
             </router-link>
             <router-link
               v-show="showRunnerNav"
@@ -81,7 +76,7 @@ function handleSignOut() {
               class="nav-button"
               :to="{ name: 'DeliveryCurrentOrder' }"
             >
-              <button type="button">Active Run</button>
+              <button type="button">Active</button>
             </router-link>
 
             <router-link
@@ -102,33 +97,17 @@ function handleSignOut() {
         <div class="app-user-bar">
           <template v-if="authState.user">
             <router-link :to="{ name: 'Balance' }" class="user-pill">
-              <span class="mono user-alias">{{ authState.user.pseudonym }}</span>
-              <StatusBadge
-                :status="
-                  authState.user.role === 'RUNNER'
-                    ? 'RUNNER'
-                    : authState.user.role === 'ADMIN'
-                      ? 'ADMIN'
-                      : 'BUYER'
-                "
-                :tone="
-                  authState.user.role === 'RUNNER'
-                    ? 'brand'
-                    : authState.user.role === 'ADMIN'
-                      ? 'warning'
-                      : 'escrow'
-                "
-              />
+              <span class="user-alias">{{ authState.user.pseudonym }}</span>
               <span v-if="authState.user.role !== 'ADMIN'" class="mono user-bal">
                 ¥{{ Number(authState.user.balance || 0).toFixed(2) }}
               </span>
             </router-link>
             <button type="button" class="seu-btn seu-btn-ghost seu-btn-sm" @click="handleSignOut">
-              Switch
+              Sign out
             </button>
           </template>
           <router-link v-else :to="{ name: 'HomePage' }" class="seu-btn seu-btn-primary seu-btn-sm">
-            Sign In
+            Sign in
           </router-link>
         </div>
       </div>
@@ -196,45 +175,15 @@ function handleSignOut() {
 .app-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.72rem;
   text-decoration: none;
 }
 
-.app-brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.36rem 0.68rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  border-radius: var(--radius-sm);
-  background: var(--brand-primary);
-  color: var(--brand-primary-fg);
-  border-bottom: 3px solid var(--brand-accent);
-  box-shadow: var(--shadow-sm);
-}
-
-.app-brand-copy {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.app-brand-label {
+.app-brand-name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.06rem;
-  color: var(--text-primary);
+  font-size: 1.12rem;
+  color: var(--brand-primary);
   letter-spacing: var(--heading-tracking);
-}
-
-.app-brand-sub {
-  font-size: 0.66rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .app-nav-links {

@@ -4,14 +4,21 @@ import { BaseCard, PageHeader, StatusBadge } from "@/components/ui";
 import { apiRequest } from "@/services/api";
 import { onSocketEvent } from "@/services/socket";
 import { isAdmin } from "@/stores/auth";
+import { cleanStallName } from "@/utils/format";
 
-const activeTab = ref("disputes"); // 'disputes' | 'users'
+const activeTab = ref("disputes");
 const disputes = ref([]);
 const users = ref([]);
 const adminNotes = reactive({});
 const loading = ref(true);
 const busyId = ref("");
 const errorMsg = ref("");
+
+function formatRole(role) {
+  if (role === "RUNNER") return "Runner";
+  if (role === "ADMIN") return "Admin";
+  return "Buyer";
+}
 
 async function loadAdminData() {
   if (!isAdmin.value) {
@@ -77,18 +84,14 @@ onUnmounted(() => {
 <template>
   <div class="seu-page">
     <div class="seu-container seu-stack-lg">
-      <PageHeader
-        eyebrow="PLATFORM ADMIN · UC-06 &amp; USER VERIFICATION"
-        title="Dispute Arbitration &amp; SEU Account Verification"
-        subtitle="Review canteen receipts, runner drop-off proofs, buyer evidence photos, and anonymous chat logs to settle frozen escrow disputes."
-      >
+      <PageHeader title="Admin">
         <template #actions>
           <div class="seu-segmented">
             <button type="button" :class="{ active: activeTab === 'disputes' }" @click="activeTab = 'disputes'">
               Disputes ({{ disputes.length }})
             </button>
             <button type="button" :class="{ active: activeTab === 'users' }" @click="activeTab = 'users'">
-              SEU Users ({{ users.length }})
+              Users ({{ users.length }})
             </button>
           </div>
         </template>
@@ -96,26 +99,24 @@ onUnmounted(() => {
 
       <BaseCard v-if="!isAdmin">
         <p class="seu-muted">
-          Sign in with the Platform Admin account (<code class="mono">SEU_Admin_01</code> / <code class="mono">900000001</code>) on the Home page to arbitrate disputes or verify accounts.
+          Switch to an admin account on the Home page to review disputes or verify users.
         </p>
         <template #footer>
           <router-link :to="{ name: 'HomePage' }" class="seu-btn seu-btn-primary">
-            Switch to Admin Account →
+            Switch account
           </router-link>
         </template>
       </BaseCard>
 
-      <p v-else-if="loading" class="seu-muted">Loading admin console...</p>
+      <p v-else-if="loading" class="seu-muted">Loading...</p>
 
       <template v-else>
         <p v-if="errorMsg" class="error-copy">{{ errorMsg }}</p>
 
-        <!-- Tab 1: Disputes -->
+        <!-- Disputes Tab -->
         <div v-if="activeTab === 'disputes'" class="seu-stack">
           <BaseCard v-if="!disputes.length">
-            <p class="seu-muted">
-              No frozen disputes exist right now. When a buyer reports a missing or damaged order within 15 minutes, it appears here for arbitration.
-            </p>
+            <p class="seu-muted">No open or past disputes.</p>
           </BaseCard>
 
           <BaseCard
@@ -126,61 +127,57 @@ onUnmounted(() => {
             <template #header>
               <div class="seu-between">
                 <div>
-                  <span class="seu-eyebrow">DISPUTE #{{ d.disputeId }} · ORDER #{{ d.orderId }}</span>
-                  <h2 class="card-h2">{{ d.canteenName }} · {{ d.stallName }}</h2>
+                  <h2 class="card-h2">{{ cleanStallName(d.stallName) }}</h2>
                   <p class="seu-muted" style="margin: 0.2rem 0 0">
-                    Buyer: <strong class="mono">{{ d.buyer.realName }} ({{ d.buyer.seuId }})</strong> ·
-                    Runner: <strong class="mono">{{ d.runner ? `${d.runner.realName} (${d.runner.seuId})` : "N/A" }}</strong>
+                    {{ d.canteenName }} · Order {{ d.orderId }} · Buyer: {{ d.buyer.realName }} ({{ d.buyer.seuId }}) ·
+                    Runner: {{ d.runner ? `${d.runner.realName} (${d.runner.seuId})` : "N/A" }}
                   </p>
                 </div>
-                <div class="seu-row">
-                  <StatusBadge :status="d.escrow.escrowStatus" />
-                  <StatusBadge :status="d.status" />
-                </div>
+                <StatusBadge :status="d.status" />
               </div>
             </template>
 
             <div class="seu-subpanel">
-              <strong>Buyer Dispute Reason:</strong>
+              <strong>Dispute reason</strong>
               <p class="seu-muted" style="margin: 0.25rem 0 0">{{ d.reason }}</p>
               <p class="mono" style="margin: 0.45rem 0 0; font-weight: 700; color: var(--brand-primary)">
-                Frozen Escrow: ¥{{ d.escrow.totalHeldAmount.toFixed(2) }} ({{ d.escrow.transactionId }})
+                Amount: ¥{{ d.escrow.totalHeldAmount.toFixed(2) }}
               </p>
             </div>
 
             <div class="seu-grid-3">
               <div class="evidence-box">
-                <span class="seu-label">1. Canteen Receipt</span>
-                <img v-if="d.receiptPhotoUrl" :src="d.receiptPhotoUrl" alt="Canteen receipt" />
-                <p v-else class="seu-muted">No receipt uploaded</p>
+                <span class="seu-label">Receipt</span>
+                <img v-if="d.receiptPhotoUrl" :src="d.receiptPhotoUrl" alt="Receipt" />
+                <p v-else class="seu-muted">None</p>
               </div>
               <div class="evidence-box">
-                <span class="seu-label">2. Runner Drop-Off Photo</span>
-                <img v-if="d.dropOffPhotoUrl" :src="d.dropOffPhotoUrl" alt="Drop-off photo" />
-                <p v-else class="seu-muted">No drop-off photo</p>
+                <span class="seu-label">Drop-off</span>
+                <img v-if="d.dropOffPhotoUrl" :src="d.dropOffPhotoUrl" alt="Drop-off" />
+                <p v-else class="seu-muted">None</p>
               </div>
               <div class="evidence-box">
-                <span class="seu-label">3. Buyer Evidence Photo</span>
-                <img :src="d.evidencePhotoUrl" alt="Buyer dispute evidence" />
+                <span class="seu-label">Buyer photo</span>
+                <img :src="d.evidencePhotoUrl" alt="Buyer evidence" />
               </div>
             </div>
 
             <div v-if="d.chatLogs.length" class="seu-subpanel seu-stack-sm">
-              <span class="seu-eyebrow" style="margin-bottom: 0">ANONYMOUS CHAT LOG</span>
+              <strong>Chat</strong>
               <div v-for="msg in d.chatLogs" :key="msg.message_id" style="font-size: 0.88rem">
-                <strong class="mono">{{ msg.sender_pseudonym }}:</strong> {{ msg.content }}
+                <strong>{{ msg.sender_pseudonym }}:</strong> {{ msg.content }}
               </div>
             </div>
 
             <template v-if="d.status === 'OPEN'" #footer>
               <div class="seu-stack">
                 <label class="seu-field">
-                  <span class="seu-label">Arbitration Note (Saved to Audit Log)</span>
+                  <span class="seu-label">Resolution note (optional)</span>
                   <input
                     v-model="adminNotes[d.disputeId]"
                     class="seu-input"
                     type="text"
-                    placeholder="e.g. Packaging damaged in transit; 50/50 split approved."
+                    placeholder="Reason for decision"
                   />
                 </label>
                 <div class="seu-btn-row">
@@ -190,7 +187,7 @@ onUnmounted(() => {
                     :disabled="busyId === d.disputeId"
                     @click="resolveDispute(d.disputeId, 'REFUND_BUYER')"
                   >
-                    Refund Buyer 100%
+                    Refund buyer
                   </button>
                   <button
                     type="button"
@@ -198,7 +195,7 @@ onUnmounted(() => {
                     :disabled="busyId === d.disputeId"
                     @click="resolveDispute(d.disputeId, 'SPLIT_FUNDS')"
                   >
-                    Split Escrow 50 / 50
+                    Split 50/50
                   </button>
                   <button
                     type="button"
@@ -206,27 +203,24 @@ onUnmounted(() => {
                     :disabled="busyId === d.disputeId"
                     @click="resolveDispute(d.disputeId, 'PAY_RUNNER')"
                   >
-                    Pay Runner 100%
+                    Pay runner
                   </button>
                 </div>
               </div>
             </template>
 
             <template v-else #footer>
-              <div class="mono" style="color: var(--success-fg); font-weight: 700">
+              <div style="color: var(--success-fg); font-weight: 600">
                 Resolved: {{ d.resolutionDecision }}
               </div>
             </template>
           </BaseCard>
         </div>
 
-        <!-- Tab 2: SEU User Verification -->
+        <!-- Users Tab -->
         <BaseCard v-else>
           <template #header>
-            <div>
-              <span class="seu-eyebrow">ADMIN · VERIFYUSER</span>
-              <h2 class="card-h2">SEU Campus Accounts</h2>
-            </div>
+            <h2 class="card-h2">Campus accounts</h2>
           </template>
 
           <div class="seu-stack-sm">
@@ -234,12 +228,10 @@ onUnmounted(() => {
               <div>
                 <div class="seu-row" style="gap: 0.55rem">
                   <strong>{{ u.realName }}</strong>
-                  <span class="mono seu-muted">({{ u.pseudonym }})</span>
-                  <StatusBadge :status="u.role" tone="brand" />
-                  <StatusBadge :status="u.isVerified ? 'SEU_VERIFIED' : 'PENDING'" />
+                  <span class="seu-muted">{{ u.pseudonym }} · {{ formatRole(u.role) }}</span>
                 </div>
                 <div class="mono seu-muted" style="font-size: 0.8rem">
-                  SEU ID: {{ u.seuId }} · Balance: ¥{{ u.balance.toFixed(2) }}
+                  ID: {{ u.seuId }} · ¥{{ u.balance.toFixed(2) }}
                 </div>
               </div>
 
@@ -250,11 +242,9 @@ onUnmounted(() => {
                 :disabled="busyId === u.userId"
                 @click="verifyUser(u.userId)"
               >
-                Verify SEU Account
+                Verify
               </button>
-              <span v-else class="mono" style="color: var(--success-fg); font-size: 0.82rem; font-weight: 700">
-                Verified
-              </span>
+              <StatusBadge v-else status="SEU_VERIFIED" />
             </div>
           </div>
         </BaseCard>

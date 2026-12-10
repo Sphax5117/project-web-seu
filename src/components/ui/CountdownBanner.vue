@@ -25,7 +25,7 @@ const props = defineProps({
   },
   tag: {
     type: String,
-    default: "SYSTEM TIMER",
+    default: "",
   },
 });
 
@@ -46,7 +46,7 @@ const progressPercent = computed(() => {
   <div class="countdown-banner" :class="{ 'is-urgent': urgent }">
     <div class="countdown-top">
       <div class="countdown-copy">
-        <StatusBadge :status="tag" :tone="urgent ? 'warning' : 'escrow'" />
+        <StatusBadge v-if="tag" :status="tag" :tone="urgent ? 'warning' : 'escrow'" />
         <h4 class="countdown-title">{{ title }}</h4>
         <p v-if="description" class="countdown-desc">{{ description }}</p>
       </div>

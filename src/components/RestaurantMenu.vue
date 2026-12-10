@@ -1,14 +1,14 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { BaseCard, EscrowCard, StatusBadge } from "@/components/ui";
+import { BaseCard, StatusBadge } from "@/components/ui";
 import { apiRequest } from "@/services/api";
 import { authState, loginUser, setLatestOrderId } from "@/stores/auth";
+import { cleanLocation, cleanStallName } from "@/utils/format";
 
 const route = useRoute();
 const router = useRouter();
 
-const allStalls = ref([]);
 const stall = ref(null);
 const menuItems = ref([]);
 const quantities = reactive({});
@@ -22,7 +22,7 @@ const buildingNumber = ref(5);
 const roomNumber = ref(302);
 const dropOffPreference = ref(authState.user?.defaultDropOffPref || "Lobby Shelf");
 const deliveryNote = ref("");
-const soldOutStrategy = ref("PROMPT_90S"); // 'PROMPT_90S' | 'AUTO_CANCEL'
+const soldOutStrategy = ref("PROMPT_90S");
 
 const DELIVERY_FEE = 3.0;
 const CATEGORIES = ["Mains", "Sides", "Drinks"];
@@ -44,12 +44,7 @@ const groupedMenu = computed(() => {
   return visibleCats
     .map((cat) => ({
       category: cat,
-      label:
-        cat === "Mains"
-          ? "Signature Mains"
-          : cat === "Sides"
-            ? "Sides & Add-Ons"
-            : "Drinks & Soups",
+      label: cat,
       items: menuItems.value.filter((i) => i.category === cat),
     }))
     .filter((g) => g.items.length > 0);
@@ -97,13 +92,9 @@ async function loadStallMenu(id) {
   loading.value = true;
   errorMsg.value = "";
   try {
-    const [menuData, listData] = await Promise.all([
-      apiRequest(`/stalls/${id}`),
-      allStalls.value.length ? Promise.resolve({ stalls: allStalls.value }) : apiRequest("/canteens"),
-    ]);
+    const menuData = await apiRequest(`/stalls/${id}`);
     stall.value = menuData.stall;
     menuItems.value = menuData.items || [];
-    allStalls.value = listData.stalls || [];
     Object.keys(quantities).forEach((k) => delete quantities[k]);
     categoryFilter.value = "All";
   } catch (err) {
@@ -125,11 +116,11 @@ async function quickBuyerSignIn() {
 async function placeOrder() {
   errorMsg.value = "";
   if (!authState.user || authState.user.role !== "ORDERING_STUDENT") {
-    errorMsg.value = "Sign in as an Ordering Student (click Quick Sign-In below) to place an order.";
+    errorMsg.value = "Sign in as a buyer to place an order.";
     return;
   }
   if (!selectedCartItems.value.length) {
-    errorMsg.value = "Add at least one dish to your Order Bag first.";
+    errorMsg.value = "Add at least one item to your order.";
     return;
   }
 
@@ -172,51 +163,35 @@ watch(
 <template>
   <div class="seu-page">
     <div class="seu-container seu-stack-lg">
-      <!-- Quick Stall Switcher Strip -->
-      <div v-if="allStalls.length" class="stall-switcher">
+      <div>
         <router-link :to="{ name: 'RestaurantList' }" class="seu-btn seu-btn-ghost seu-btn-sm">
-          ← All Canteens
+          ← Canteens
         </router-link>
-        <div class="switcher-pills">
-          <router-link
-            v-for="s in allStalls"
-            :key="s.stallId"
-            :to="{ name: 'RestaurantMenu', params: { id: s.stallId } }"
-            class="switch-pill"
-            :class="{ active: stall && s.stallId === stall.stallId }"
-          >
-            {{ s.stallName.replace(/^Stall #\d+ · /, "") }}
-          </router-link>
-        </div>
       </div>
 
-      <p v-if="loading" class="seu-muted">Loading canteen menu...</p>
+      <p v-if="loading" class="seu-muted">Loading menu...</p>
 
       <template v-else-if="stall">
-        <!-- Stall Hero Banner -->
+        <!-- Stall Header -->
         <section class="stall-hero">
-          <img :src="stall.imageUrl" :alt="stall.stallName" class="stall-hero-art" />
+          <img :src="stall.imageUrl" :alt="cleanStallName(stall.stallName)" class="stall-hero-art" />
           <div class="stall-hero-info">
-            <div class="seu-row" style="gap: 0.6rem">
-              <span class="seu-eyebrow" style="margin-bottom: 0">{{ stall.canteenName }}</span>
-              <StatusBadge :status="stall.isOpen ? 'OPEN' : 'SOLD_OUT'" :label="stall.isOpen ? 'Open Now' : 'Closed'" />
-            </div>
-            <h1 class="stall-hero-title">{{ stall.stallName }}</h1>
+            <h1 class="stall-hero-title">{{ cleanStallName(stall.stallName) }}</h1>
             <p class="seu-muted" style="margin: 0">
-              {{ stall.cuisineTag }} · {{ stall.canteenLocation }}
+              {{ stall.canteenName }} — {{ cleanLocation(stall.canteenLocation) }}
             </p>
-            <div class="hero-meta-row mono">
-              <span class="meta-badge">★ {{ stall.rating.toFixed(2) }} ({{ stall.monthlyOrders }}+ orders)</span>
-              <span>Prep ~{{ stall.avgWaitingTime }}m</span>
-              <span>Hours {{ stall.openHours }}</span>
-              <span>Delivery ¥{{ DELIVERY_FEE.toFixed(2) }}</span>
+            <div class="hero-meta-row">
+              <span>~{{ stall.avgWaitingTime }} min prep</span>
+              <span>·</span>
+              <span>{{ stall.openHours }}</span>
+              <span>·</span>
+              <span>¥{{ DELIVERY_FEE.toFixed(2) }} delivery</span>
             </div>
           </div>
         </section>
 
-        <!-- Two-Column Real Delivery Layout: Menu Left | Sticky Order Bag Right -->
+        <!-- Menu Left | Order Bag Right -->
         <div class="menu-layout">
-          <!-- Left: Categorized Menu -->
           <div class="seu-stack">
             <div class="seu-between">
               <div class="seu-segmented" role="tablist" aria-label="Filter menu by category">
@@ -248,9 +223,9 @@ watch(
                     <div class="seu-row" style="gap: 0.45rem">
                       <strong class="dish-name">{{ item.name }}</strong>
                       <StatusBadge
-                        v-if="item.badge"
-                        :status="item.badge"
-                        :tone="item.badge === 'Spicy' ? 'danger' : item.badge === 'Bestseller' ? 'warning' : 'escrow'"
+                        v-if="item.badge === 'Spicy'"
+                        status="Spicy"
+                        tone="danger"
                       />
                     </div>
                     <p class="dish-desc">{{ item.description }}</p>
@@ -292,17 +267,13 @@ watch(
             </div>
           </div>
 
-          <!-- Right: Sticky Order Bag & Escrow Checkout -->
           <aside class="bag-sticky">
             <BaseCard>
               <template #header>
                 <div class="seu-between">
-                  <div>
-                    <span class="seu-eyebrow">YOUR ORDER BAG</span>
-                    <h2 class="bag-title">
-                      {{ totalItemCount > 0 ? `${totalItemCount} Item(s) Selected` : "Bag is Empty" }}
-                    </h2>
-                  </div>
+                  <h2 class="bag-title">
+                    Your order<span v-if="totalItemCount > 0"> ({{ totalItemCount }})</span>
+                  </h2>
                   <button
                     v-if="totalItemCount > 0"
                     type="button"
@@ -314,11 +285,8 @@ watch(
                 </div>
               </template>
 
-              <!-- Selected Bag Items -->
               <div v-if="!selectedCartItems.length" class="empty-bag">
-                <p class="seu-muted" style="margin: 0">
-                  Tap <strong>+ Add</strong> on any dish from {{ stall.stallName }} to build your campus delivery order.
-                </p>
+                <p class="seu-muted" style="margin: 0">No items selected yet.</p>
               </div>
               <div v-else class="seu-stack-sm">
                 <div v-for="ci in selectedCartItems" :key="ci.itemId" class="bag-item">
@@ -349,31 +317,30 @@ watch(
 
               <hr class="seu-divider" />
 
-              <!-- Dorm Location & Delivery Note -->
               <div class="seu-grid-2-tight">
                 <label class="seu-field">
-                  <span class="seu-label">Dorm Cluster</span>
+                  <span class="seu-label">Dorm</span>
                   <select v-model="dormCluster" class="seu-select">
-                    <option>Taoyuan Cluster</option>
-                    <option>Meiyuan Cluster</option>
-                    <option>Juyuan Cluster</option>
+                    <option value="Taoyuan Cluster">Taoyuan</option>
+                    <option value="Meiyuan Cluster">Meiyuan</option>
+                    <option value="Juyuan Cluster">Juyuan</option>
                   </select>
                 </label>
 
                 <div class="seu-grid-2-tight">
                   <label class="seu-field">
-                    <span class="seu-label">Bldg #</span>
+                    <span class="seu-label">Building</span>
                     <input v-model.number="buildingNumber" class="seu-input mono" type="number" min="1" max="30" />
                   </label>
                   <label class="seu-field">
-                    <span class="seu-label">Room #</span>
+                    <span class="seu-label">Room</span>
                     <input v-model.number="roomNumber" class="seu-input mono" type="number" min="101" max="999" />
                   </label>
                 </div>
               </div>
 
               <div class="seu-stack-sm">
-                <span class="seu-label">Drop-Off Spot</span>
+                <span class="seu-label">Drop-off</span>
                 <div class="seu-segmented is-full">
                   <button
                     type="button"
@@ -393,77 +360,83 @@ watch(
               </div>
 
               <label class="seu-field">
-                <span class="seu-label">Note for Canteen / Runner (Optional)</span>
+                <span class="seu-label">Note (optional)</span>
                 <input
                   v-model="deliveryNote"
                   class="seu-input"
                   type="text"
-                  placeholder="e.g. No cilantro, leave on Row B..."
+                  placeholder="e.g. No cilantro, leave on Row B"
                 />
               </label>
 
               <div class="seu-stack-sm">
-                <span class="seu-label">If Item Sells Out at Window</span>
+                <span class="seu-label">If sold out</span>
                 <div class="seu-segmented is-full">
                   <button
                     type="button"
                     :class="{ active: soldOutStrategy === 'PROMPT_90S' }"
                     @click="soldOutStrategy = 'PROMPT_90S'"
                   >
-                    90s Live Prompt
+                    90s prompt
                   </button>
                   <button
                     type="button"
                     :class="{ active: soldOutStrategy === 'AUTO_CANCEL' }"
                     @click="soldOutStrategy = 'AUTO_CANCEL'"
                   >
-                    Auto-Cancel (¥1.50 fee)
+                    Auto-cancel
                   </button>
                 </div>
               </div>
 
-              <!-- Quick Sign-In Helper if Guest or Runner -->
               <div
                 v-if="!authState.user || authState.user.role !== 'ORDERING_STUDENT'"
                 class="seu-subpanel seu-between"
               >
                 <span class="seu-muted" style="font-size: 0.84rem">
-                  Sign in as an Ordering Student to pay via Campus Card escrow.
+                  Sign in as a buyer to place an order.
                 </span>
                 <button type="button" class="seu-btn seu-btn-secondary seu-btn-sm" @click="quickBuyerSignIn">
-                  Use PineBuyer_23
+                  Demo buyer
                 </button>
               </div>
 
-              <EscrowCard
-                :seu-id="authState.user?.seuId || 'Sign in required'"
-                :food-cost="foodSubtotal"
-                :delivery-fee="DELIVERY_FEE"
-                escrow-status="PENDING"
-                :note="
-                  authState.user
-                    ? `Campus Card balance: ¥${Number(authState.user.balance).toFixed(2)}. Free cancel until runner accepts.`
-                    : 'Funds stay in SEU escrow until you confirm delivery.'
-                "
+              <div class="seu-subpanel seu-stack-sm">
+                <div class="seu-between" style="font-size: 0.88rem">
+                  <span class="seu-muted">Subtotal</span>
+                  <span class="mono">¥{{ foodSubtotal.toFixed(2) }}</span>
+                </div>
+                <div class="seu-between" style="font-size: 0.88rem">
+                  <span class="seu-muted">Delivery</span>
+                  <span class="mono">¥{{ (foodSubtotal > 0 ? DELIVERY_FEE : 0).toFixed(2) }}</span>
+                </div>
+                <hr class="seu-divider" />
+                <div class="seu-between">
+                  <strong>Total</strong>
+                  <strong class="mono" style="font-size: 1.18rem; color: var(--brand-primary)">
+                    ¥{{ totalEscrow.toFixed(2) }}
+                  </strong>
+                </div>
+                <p v-if="authState.user" class="seu-muted" style="margin: 0; font-size: 0.82rem">
+                  Card balance: <span class="mono">¥{{ Number(authState.user.balance).toFixed(2) }}</span>
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="seu-btn seu-btn-primary"
+                style="width: 100%"
+                :disabled="submitting || foodSubtotal <= 0"
+                @click="placeOrder"
               >
-                <template #actions>
-                  <button
-                    type="button"
-                    class="seu-btn seu-btn-primary"
-                    style="width: 100%"
-                    :disabled="submitting || foodSubtotal <= 0"
-                    @click="placeOrder"
-                  >
-                    {{
-                      submitting
-                        ? "Authorizing Escrow..."
-                        : foodSubtotal > 0
-                          ? `Place Order · Hold ¥${totalEscrow.toFixed(2)}`
-                          : "Add Dishes to Place Order"
-                    }}
-                  </button>
-                </template>
-              </EscrowCard>
+                {{
+                  submitting
+                    ? "Placing order..."
+                    : foodSubtotal > 0
+                      ? `Place order · ¥${totalEscrow.toFixed(2)}`
+                      : "Add items to order"
+                }}
+              </button>
 
               <p v-if="errorMsg" class="error-copy">{{ errorMsg }}</p>
             </BaseCard>
@@ -475,42 +448,6 @@ watch(
 </template>
 
 <style scoped>
-.stall-switcher {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.switcher-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.switch-pill {
-  text-decoration: none;
-  padding: 0.4rem 0.85rem;
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 600;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-
-.switch-pill:hover {
-  border-color: var(--brand-primary);
-  color: var(--text-primary);
-}
-
-.switch-pill.active {
-  background: var(--brand-primary);
-  color: var(--brand-primary-fg);
-  border-color: var(--brand-primary);
-}
-
 .stall-hero {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -534,26 +471,17 @@ watch(
 
 .stall-hero-title {
   font-size: clamp(1.5rem, 2.3vw, 2rem);
-  margin: 0.25rem 0;
+  margin: 0 0 0.35rem;
 }
 
 .hero-meta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  margin-top: 0.75rem;
-  font-size: 0.82rem;
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+  font-size: 0.86rem;
   color: var(--text-secondary);
-}
-
-.meta-badge {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
-  border: 1px solid var(--warning-border);
-  border-radius: var(--radius-pill);
-  padding: 0.2rem 0.65rem;
-  font-weight: 700;
 }
 
 .menu-layout {

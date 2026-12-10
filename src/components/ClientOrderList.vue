@@ -4,6 +4,7 @@ import { BaseCard, PageHeader, StatusBadge } from "@/components/ui";
 import { apiRequest } from "@/services/api";
 import { onSocketEvent } from "@/services/socket";
 import { authState } from "@/stores/auth";
+import { cleanAddress, cleanStallName } from "@/utils/format";
 
 const orders = ref([]);
 const filter = ref("ALL");
@@ -53,52 +54,42 @@ onUnmounted(() => {
 <template>
   <div class="seu-page">
     <div class="seu-container seu-stack-lg">
-      <PageHeader
-        eyebrow="MODULE 1 · ORDER TRACKING"
-        title="Your Campus Food Orders"
-        subtitle="Track live order progress from open runner pool through canteen pickup, drop-off proof, and Campus Card escrow settlement."
-      >
+      <PageHeader title="Orders">
         <template #actions>
           <router-link :to="{ name: 'RestaurantList' }" class="seu-btn seu-btn-primary">
-            + Place New Order
+            New order
           </router-link>
         </template>
       </PageHeader>
 
       <BaseCard v-if="!authState.user">
-        <p class="seu-muted">Sign in as an Ordering Student on the Home page to view your orders.</p>
+        <p class="seu-muted">Sign in on the Home page to view your orders.</p>
         <template #footer>
           <router-link :to="{ name: 'HomePage' }" class="seu-btn seu-btn-primary">
-            Go to Sign In →
+            Sign in
           </router-link>
         </template>
       </BaseCard>
 
       <template v-else>
-        <div class="seu-between">
-          <div class="seu-segmented">
-            <button type="button" :class="{ active: filter === 'ALL' }" @click="filter = 'ALL'">All</button>
-            <button type="button" :class="{ active: filter === 'ACTIVE' }" @click="filter = 'ACTIVE'">Active</button>
-            <button type="button" :class="{ active: filter === 'COMPLETED' }" @click="filter = 'COMPLETED'">
-              Completed
-            </button>
-            <button type="button" :class="{ active: filter === 'CANCELLED' }" @click="filter = 'CANCELLED'">
-              Cancelled
-            </button>
-          </div>
-
-          <button type="button" class="seu-btn seu-btn-secondary seu-btn-sm" @click="fetchOrders">
-            Refresh
+        <div class="seu-segmented" style="align-self: flex-start">
+          <button type="button" :class="{ active: filter === 'ALL' }" @click="filter = 'ALL'">All</button>
+          <button type="button" :class="{ active: filter === 'ACTIVE' }" @click="filter = 'ACTIVE'">Active</button>
+          <button type="button" :class="{ active: filter === 'COMPLETED' }" @click="filter = 'COMPLETED'">
+            Completed
+          </button>
+          <button type="button" :class="{ active: filter === 'CANCELLED' }" @click="filter = 'CANCELLED'">
+            Cancelled
           </button>
         </div>
 
         <p v-if="errorMsg" class="seu-muted" style="color: var(--danger-fg)">{{ errorMsg }}</p>
-        <p v-else-if="loading" class="seu-muted">Loading your orders...</p>
+        <p v-else-if="loading" class="seu-muted">Loading orders...</p>
         <BaseCard v-else-if="!filteredOrders.length">
-          <p class="seu-muted">No orders match this filter yet. Browse Jiulonghu canteens to place one.</p>
+          <p class="seu-muted">No orders match this filter.</p>
           <template #footer>
             <router-link :to="{ name: 'RestaurantList' }" class="seu-btn seu-btn-primary">
-              Browse Canteens →
+              Browse canteens
             </router-link>
           </template>
         </BaseCard>
@@ -108,8 +99,7 @@ onUnmounted(() => {
             <template #header>
               <div class="seu-between">
                 <div>
-                  <span class="seu-eyebrow">ORDER #{{ order.orderId }}</span>
-                  <h2 class="order-title">{{ order.stallName }}</h2>
+                  <h2 class="order-title">{{ cleanStallName(order.stallName) }}</h2>
                   <p class="seu-muted" style="margin: 0.15rem 0 0">{{ order.canteenName }}</p>
                 </div>
                 <StatusBadge :status="order.status" />
@@ -119,16 +109,16 @@ onUnmounted(() => {
             <div class="seu-subpanel seu-stack-sm">
               <div class="seu-between">
                 <span class="seu-muted">Destination</span>
-                <strong class="mono" style="font-size: 0.85rem">{{ order.dropOffAddress }}</strong>
+                <span style="font-size: 0.88rem; font-weight: 600">{{ cleanAddress(order.dropOffAddress) }}</span>
               </div>
               <div class="seu-between">
-                <span class="seu-muted">Assigned Runner</span>
-                <strong class="mono" style="font-size: 0.85rem">
-                  {{ order.runnerPseudonym || "Waiting in Open Pool" }}
-                </strong>
+                <span class="seu-muted">Runner</span>
+                <span style="font-size: 0.88rem; font-weight: 600">
+                  {{ order.runnerPseudonym || "Waiting" }}
+                </span>
               </div>
               <div class="seu-between">
-                <span class="seu-muted">Total Escrow</span>
+                <span class="seu-muted">Total</span>
                 <strong class="mono" style="color: var(--brand-primary)">
                   ¥{{ order.totalHeldAmount.toFixed(2) }}
                 </strong>
@@ -136,13 +126,12 @@ onUnmounted(() => {
             </div>
 
             <template #footer>
-              <div class="seu-between">
-                <StatusBadge :status="order.escrowStatus || 'HELD'" />
+              <div class="seu-between" style="justify-content: flex-end">
                 <router-link
                   :to="{ name: 'ClientOrderItem', params: { id: order.orderId } }"
                   class="seu-btn seu-btn-primary"
                 >
-                  Track Live Order →
+                  View order
                 </router-link>
               </div>
             </template>

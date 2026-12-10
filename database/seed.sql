@@ -17,20 +17,20 @@ INSERT INTO sys_campus_user (
 
 -- Canteens on Jiulonghu Campus
 INSERT INTO sys_canteen (canteen_id, canteen_name, canteen_location, campus_area, coord_x, coord_y) VALUES
-  ('canteen-taoyuan', 'Taoyuan Canteen', 'Taoyuan North Wing · 1F/2F', 'Taoyuan', 115, 95),
-  ('canteen-meiyuan', 'Meiyuan Canteen', 'Meiyuan Central Plaza · 1F', 'Meiyuan', 270, 82),
-  ('canteen-juyuan', 'Juyuan Canteen', 'Juyuan West Gate · 1F/2F', 'Juyuan', 415, 118);
+  ('canteen-taoyuan', 'Taoyuan Canteen', 'Taoyuan North Wing, 1F/2F', 'Taoyuan', 115, 95),
+  ('canteen-meiyuan', 'Meiyuan Canteen', 'Meiyuan Central Plaza, 1F', 'Meiyuan', 270, 82),
+  ('canteen-juyuan', 'Juyuan Canteen', 'Juyuan West Gate, 1F/2F', 'Juyuan', 415, 118);
 
 -- Stalls (IDs '1'..'6' so /restaurants/1 works directly)
 INSERT INTO sys_stall (
   stall_id, canteen_id, stall_name, cuisine_tag, avg_waiting_time, rating, monthly_orders, open_hours, image_key, is_open
 ) VALUES
-  ('1', 'canteen-taoyuan', 'Stall #04 · Jinling Crispy Duck', 'Roast & Rice Bowls', 7, 4.92, 480, '10:30 – 20:30', 'item-101', TRUE),
-  ('2', 'canteen-taoyuan', 'Stall #09 · Jiangnan Handmade Noodles', 'Noodles & Dumplings', 6, 4.86, 390, '07:00 – 21:00', 'item-201', TRUE),
-  ('3', 'canteen-meiyuan', 'Stall #02 · Sichuan Mala Xiangguo', 'Stir-Fry & Spicy', 9, 4.89, 520, '10:30 – 21:30', 'item-301', TRUE),
-  ('4', 'canteen-meiyuan', 'Stall #07 · Morning Soy & Baozi Bar', 'Light Meals & Drinks', 4, 4.81, 610, '06:30 – 19:30', 'item-401', TRUE),
-  ('5', 'canteen-juyuan', 'Stall #01 · Iron Plate Teppanyaki', 'Bento & Grill', 8, 4.84, 340, '10:30 – 21:00', 'item-501', TRUE),
-  ('6', 'canteen-juyuan', 'Stall #06 · Cantonese Claypot Rice', 'Cantonese Rice', 10, 4.94, 430, '11:00 – 21:00', 'item-601', TRUE);
+  ('1', 'canteen-taoyuan', 'Jinling Crispy Duck', 'Roast & Rice Bowls', 7, 4.92, 480, '10:30 – 20:30', 'item-101', TRUE),
+  ('2', 'canteen-taoyuan', 'Jiangnan Handmade Noodles', 'Noodles & Dumplings', 6, 4.86, 390, '07:00 – 21:00', 'item-201', TRUE),
+  ('3', 'canteen-meiyuan', 'Sichuan Mala Xiangguo', 'Stir-Fry & Spicy', 9, 4.89, 520, '10:30 – 21:30', 'item-301', TRUE),
+  ('4', 'canteen-meiyuan', 'Morning Soy & Baozi Bar', 'Light Meals & Drinks', 4, 4.81, 610, '06:30 – 19:30', 'item-401', TRUE),
+  ('5', 'canteen-juyuan', 'Iron Plate Teppanyaki', 'Bento & Grill', 8, 4.84, 340, '10:30 – 21:00', 'item-501', TRUE),
+  ('6', 'canteen-juyuan', 'Cantonese Claypot Rice', 'Cantonese Rice', 10, 4.94, 430, '11:00 – 21:00', 'item-601', TRUE);
 
 -- Menu Items (6 items per stall across Mains, Sides, Drinks = 36 dishes)
 INSERT INTO sys_menu_item (item_id, stall_id, name, description, category, badge, image_key, price, is_available) VALUES
@@ -112,7 +112,7 @@ INSERT INTO sys_chat_session (session_id, order_id, is_active, created_at) VALUE
   ('chat-1', '1', FALSE, DATE_SUB(NOW(), INTERVAL 115 MINUTE));
 
 INSERT INTO sys_chat_message (message_id, session_id, sender_user_id, sender_pseudonym, sender_role, content, sent_at) VALUES
-  ('msg-1-1', 'chat-1', 'user-runner-1', 'GinkgoRunner_07', 'RUNNER', 'Picked up your Crispy Duck & Rice from Taoyuan Stall #04. Heading to Taoyuan Bldg 5 now.', DATE_SUB(NOW(), INTERVAL 110 MINUTE)),
+  ('msg-1-1', 'chat-1', 'user-runner-1', 'GinkgoRunner_07', 'RUNNER', 'Picked up your Crispy Duck & Rice from Taoyuan Canteen. Heading to Taoyuan Bldg 5 now.', DATE_SUB(NOW(), INTERVAL 110 MINUTE)),
   ('msg-1-2', 'chat-1', 'user-buyer-1', 'PineBuyer_23', 'ORDERING_STUDENT', 'Thanks! Please leave it on the North Lobby Shelf, Row B.', DATE_SUB(NOW(), INTERVAL 108 MINUTE));
 
 -- Sample Order #2: Open PENDING order in pool from CypressBuyer_12 (for runner pool visibility)

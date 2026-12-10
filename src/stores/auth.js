@@ -66,16 +66,16 @@ function bindGlobalSocketListeners() {
 
   onSocketEvent("pool:updated", ({ action, orderId }) => {
     if (authState.user?.role === "RUNNER" && action === "ORDER_PLACED") {
-      pushToast("New Open Order", `Order ${orderId} posted to Jiulonghu pool.`, "brand");
+      pushToast("New order", `Order ${orderId} is available for pickup.`, "brand");
     }
   });
 
   onSocketEvent("order:updated", ({ orderId, status }) => {
     if (!authState.user || authState.user.role !== "ORDERING_STUDENT") return;
     if (status === "SOLD_OUT_90S") {
-      pushToast("90s Sold-Out Alert", `Order ${orderId} needs a dish replacement.`, "warning");
+      pushToast("Item sold out", `Order ${orderId} needs a dish swap within 90s.`, "warning");
     } else if (status === "DELIVERED_PENDING_CONFIRMATION") {
-      pushToast("Order Arrived", `Order ${orderId} is ready for 15m confirmation.`, "escrow");
+      pushToast("Order arrived", `Order ${orderId} was delivered. Confirm within 15 min.`, "escrow");
     }
   });
 }

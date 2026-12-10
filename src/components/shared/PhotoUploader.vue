@@ -51,7 +51,7 @@ function useSamplePhoto() {
     <div class="seu-between">
       <span class="seu-label">{{ label }}</span>
       <button type="button" class="seu-btn seu-btn-ghost seu-btn-sm" @click="useSamplePhoto">
-        Use Sample Campus Photo
+        Use sample
       </button>
     </div>
 
@@ -69,9 +69,8 @@ function useSamplePhoto() {
         :disabled="uploading"
         @click="fileInput?.click()"
       >
-        {{ uploading ? "Uploading..." : modelValue ? "Replace Photo" : "Choose Image File" }}
+        {{ uploading ? "Uploading..." : modelValue ? "Replace photo" : "Upload photo" }}
       </button>
-      <span v-if="modelValue" class="mono url-tag">Attached: {{ modelValue }}</span>
     </div>
 
     <p v-if="errorMsg" class="upload-error">{{ errorMsg }}</p>

@@ -14,7 +14,7 @@ const DEFAULT_DELIVERY_FEE = 3.0;
  * Formats CampusLocation cleanly in one place instead of chaining getters in views/controllers.
  */
 function formatDropOffAddress(row) {
-  return `${row.dorm_cluster} · Bldg ${row.building_number} Rm ${row.room_number} (${row.drop_off_preference})`;
+  return `${row.dorm_cluster.replace(/ Cluster$/, "")} Bldg ${row.building_number}, Room ${row.room_number} (${row.drop_off_preference})`;
 }
 
 async function fetchFullOrder(connOrPool, orderId) {
@@ -447,7 +447,7 @@ export const OrderController = {
           compensationAmount: Number(r.compensation_amount || 0),
           escrowStatus: r.escrow_status,
           stallName: r.stall_name,
-          dropOffAddress: `${r.dorm_cluster} · Bldg ${r.building_number} Rm ${r.room_number}`,
+          dropOffAddress: `${r.dorm_cluster.replace(/ Cluster$/, "")} Bldg ${r.building_number}, Room ${r.room_number}`,
           createdAt: r.created_at,
         })),
       });

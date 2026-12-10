@@ -18,9 +18,39 @@ const props = defineProps({
   },
   mono: {
     type: Boolean,
-    default: true,
+    default: false,
   },
 });
+
+const STATUS_LABEL_MAP = {
+  PENDING: "Pending",
+  ACCEPTED: "Accepted",
+  PICKED_UP: "Picked up",
+  IN_TRANSIT: "On the way",
+  DELIVERED_PENDING_CONFIRMATION: "Delivered",
+  DELIVERED_15M: "Delivered",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  SOLD_OUT_90S: "Sold out",
+  SOLD_OUT: "Sold out",
+  DISPUTED: "Disputed",
+  DISPUTE_OPEN: "Disputed",
+  FROZEN_DISPUTE: "Frozen",
+  FROZEN: "Frozen",
+  HELD: "In escrow",
+  RELEASED: "Released",
+  REFUNDED: "Refunded",
+  OPEN: "Open",
+  OPEN_STALL: "Open",
+  RESOLVED: "Resolved",
+  SEU_VERIFIED: "Verified",
+  PROMPT_90S: "90s prompt",
+  AUTO_CANCEL: "Auto-cancel",
+  ORDERING_STUDENT: "Buyer",
+  BUYER: "Buyer",
+  RUNNER: "Runner",
+  ADMIN: "Admin",
+};
 
 const STATUS_TONE_MAP = {
   PENDING: "escrow",
@@ -53,7 +83,14 @@ const resolvedTone = computed(() => {
   return STATUS_TONE_MAP[key] || "neutral";
 });
 
-const displayText = computed(() => props.label || props.status);
+const displayText = computed(() => {
+  if (props.label) return props.label;
+  const key = props.status.trim().toUpperCase();
+  if (STATUS_LABEL_MAP[key]) return STATUS_LABEL_MAP[key];
+  if (!props.status) return "";
+  const words = props.status.trim().toLowerCase().replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+});
 </script>
 
 <template>

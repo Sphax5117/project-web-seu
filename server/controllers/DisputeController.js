@@ -127,7 +127,7 @@ export const DisputeController = {
           resolvedAt: d.resolved_at,
           stallName: d.stall_name,
           canteenName: d.canteen_name,
-          dropOffAddress: `${d.dorm_cluster} · Bldg ${d.building_number} Rm ${d.room_number} (${d.drop_off_preference})`,
+          dropOffAddress: `${d.dorm_cluster.replace(/ Cluster$/, "")} Bldg ${d.building_number}, Room ${d.room_number} (${d.drop_off_preference})`,
           buyer: {
             pseudonym: d.buyer_pseudonym,
             seuId: d.buyer_seu_id,

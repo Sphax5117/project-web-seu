@@ -99,7 +99,7 @@ export const AmapAdapter = {
       roomNumber: location?.room_number,
       distanceMeters,
       walkMinutes,
-      summary: `${distanceMeters}m · ~${walkMinutes} min walk · ${landmarks[1]}`,
+      summary: `${distanceMeters}m, ~${walkMinutes} min walk`,
       landmarks,
       coordinates: {
         from: { x: startX, y: startY, label: canteen?.canteen_name || "Canteen" },

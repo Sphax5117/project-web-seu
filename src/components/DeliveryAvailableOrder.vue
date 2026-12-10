@@ -1,10 +1,11 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { BaseCard, PageHeader, StatusBadge } from "@/components/ui";
+import { BaseCard, PageHeader } from "@/components/ui";
 import { apiRequest } from "@/services/api";
 import { onSocketEvent } from "@/services/socket";
 import { authState, isRunner } from "@/stores/auth";
+import { cleanAddress, cleanStallName, formatSoldOutRule } from "@/utils/format";
 
 const router = useRouter();
 const orders = ref([]);
@@ -56,100 +57,78 @@ onUnmounted(() => {
 <template>
   <div class="seu-page">
     <div class="seu-container seu-stack-lg">
-      <PageHeader
-        eyebrow="MODULE 2 · UC-02 · OPEN RUNNER POOL"
-        title="Available Campus Delivery Orders"
-        subtitle="Accept open orders along your walking route from Jiulonghu canteens to student dorms. Pseudonyms keep both parties private."
-      >
-        <template #actions>
-          <router-link :to="{ name: 'DeliveryCurrentOrder' }" class="seu-btn seu-btn-secondary">
-            Active Delivery →
-          </router-link>
-        </template>
-      </PageHeader>
+      <PageHeader title="Available orders" />
 
       <BaseCard v-if="!isRunner">
         <p class="seu-muted">
-          You are currently signed in as
-          <strong class="mono">{{ authState.user?.pseudonym || "Guest" }}</strong>.
-          Sign in with a verified Delivering Runner account (such as <code class="mono">GinkgoRunner_07</code>) on the Home page to claim orders.
+          Signed in as <strong>{{ authState.user?.pseudonym || "Guest" }}</strong>. Switch to a runner account on the Home page to accept deliveries.
         </p>
         <template #footer>
           <router-link :to="{ name: 'HomePage' }" class="seu-btn seu-btn-primary">
-            Switch to Runner Account →
+            Switch account
           </router-link>
         </template>
       </BaseCard>
 
       <template v-else>
-        <div class="seu-between">
-          <span class="seu-muted mono" style="font-size: 0.85rem">
-            {{ orders.length }} pending order(s) in Jiulonghu open pool
-          </span>
-          <button type="button" class="seu-btn seu-btn-secondary seu-btn-sm" @click="fetchPool">
-            Refresh Pool
-          </button>
-        </div>
-
         <p v-if="errorMsg" class="error-copy">{{ errorMsg }}</p>
-        <p v-else-if="loading" class="seu-muted">Checking open orders...</p>
+        <p v-else-if="loading" class="seu-muted">Loading open orders...</p>
 
         <BaseCard v-else-if="!orders.length">
           <p class="seu-muted">
-            No open orders are waiting right now. Leave this tab open — new orders placed by students appear automatically via Socket.IO.
+            No open orders right now. New requests appear here automatically.
           </p>
         </BaseCard>
 
-        <div v-else class="seu-grid-2">
-          <BaseCard v-for="order in orders" :key="order.orderId">
-            <template #header>
-              <div class="seu-between">
-                <div>
-                  <span class="seu-eyebrow">ORDER #{{ order.orderId }}</span>
-                  <h2 class="pool-title">{{ order.canteenName }} → {{ order.stallName }}</h2>
-                  <p class="seu-muted" style="margin: 0.2rem 0 0">
-                    Buyer: <strong class="mono">{{ order.buyerPseudonym }}</strong> · {{ order.dropOffAddress }}
-                  </p>
+        <template v-else>
+          <p class="seu-muted" style="margin: 0">
+            {{ orders.length }} {{ orders.length === 1 ? "open order" : "open orders" }}
+          </p>
+
+          <div class="seu-grid-2">
+            <BaseCard v-for="order in orders" :key="order.orderId">
+              <template #header>
+                <div class="seu-between">
+                  <div>
+                    <h2 class="pool-title">{{ cleanStallName(order.stallName) }}</h2>
+                    <p class="seu-muted" style="margin: 0.15rem 0 0">{{ order.canteenName }}</p>
+                  </div>
+                  <span class="mono payout-amount">+¥{{ order.deliveryFee.toFixed(2) }}</span>
                 </div>
-                <span class="payout-pill mono">+¥{{ order.deliveryFee.toFixed(2) }}</span>
-              </div>
-            </template>
+              </template>
 
-            <div class="seu-subpanel seu-between">
-              <StatusBadge status="CAMPUS ROUTE" tone="brand" />
-              <span class="mono" style="font-size: 0.84rem; color: var(--brand-primary); font-weight: 700">
-                {{ order.routeSummary }}
-              </span>
-            </div>
-
-            <div class="seu-stack-sm">
-              <div v-for="(item, idx) in order.items" :key="idx" class="seu-between item-line">
-                <span>
-                  <strong class="mono">{{ item.quantity }}×</strong> {{ item.itemName }}
-                </span>
-                <span class="mono">¥{{ (item.unitPrice * item.quantity).toFixed(2) }}</span>
+              <div class="seu-subpanel seu-stack-sm">
+                <div style="font-weight: 600">To {{ cleanAddress(order.dropOffAddress) }}</div>
+                <div class="seu-muted" style="font-size: 0.88rem">{{ order.routeSummary }}</div>
+                <div class="seu-muted" style="font-size: 0.85rem">
+                  Buyer: {{ order.buyerPseudonym }} · If sold out: {{ formatSoldOutRule(order.soldOutStrategy) }}
+                </div>
               </div>
-            </div>
 
-            <template #footer>
-              <div class="seu-between">
-                <StatusBadge :status="order.soldOutStrategy" />
-                <button
-                  type="button"
-                  class="seu-btn seu-btn-primary"
-                  :disabled="acceptingId === order.orderId"
-                  @click="acceptOrder(order.orderId)"
-                >
-                  {{
-                    acceptingId === order.orderId
-                      ? "Claiming..."
-                      : `Accept Order (+¥${order.deliveryFee.toFixed(2)})`
-                  }}
-                </button>
+              <div class="seu-stack-sm">
+                <div v-for="(item, idx) in order.items" :key="idx" class="seu-between item-line">
+                  <span>
+                    <strong class="mono">{{ item.quantity }}×</strong> {{ item.itemName }}
+                  </span>
+                  <span class="mono">¥{{ (item.unitPrice * item.quantity).toFixed(2) }}</span>
+                </div>
               </div>
-            </template>
-          </BaseCard>
-        </div>
+
+              <template #footer>
+                <div class="seu-between" style="justify-content: flex-end">
+                  <button
+                    type="button"
+                    class="seu-btn seu-btn-primary"
+                    :disabled="acceptingId === order.orderId"
+                    @click="acceptOrder(order.orderId)"
+                  >
+                    {{ acceptingId === order.orderId ? "Accepting..." : "Accept order" }}
+                  </button>
+                </div>
+              </template>
+            </BaseCard>
+          </div>
+        </template>
       </template>
     </div>
   </div>
@@ -161,19 +140,15 @@ onUnmounted(() => {
   margin: 0;
 }
 
-.payout-pill {
-  padding: 0.4rem 0.9rem;
-  border-radius: var(--radius-pill);
-  background: var(--brand-soft);
-  color: var(--brand-primary);
-  border: 1px solid var(--escrow-border);
+.payout-amount {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.05rem;
+  color: var(--brand-primary);
 }
 
 .item-line {
   padding: 0.45rem 0;
-  border-bottom: 1px dashed var(--border-color);
+  border-bottom: 1px solid var(--border-color);
   font-size: 0.92rem;
 }
 

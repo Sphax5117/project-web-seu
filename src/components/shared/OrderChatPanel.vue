@@ -60,17 +60,15 @@ async function send() {
       <div class="seu-row" style="gap: 0.55rem">
         <span class="live-dot" :class="{ 'is-closed': !isActive }" aria-hidden="true"></span>
         <span class="chat-title">
-          Anonymous Chat ·
-          <span class="mono">{{ buyerPseudonym }}</span> ↔
-          <span class="mono">{{ runnerPseudonym || "Awaiting Runner" }}</span>
+          {{ buyerPseudonym }} &amp; {{ runnerPseudonym || "Waiting for runner" }}
         </span>
       </div>
-      <span class="mono chat-state">{{ isActive ? "LIVE" : "CLOSED" }}</span>
+      <span class="chat-state">{{ isActive ? "Active" : "Closed" }}</span>
     </div>
 
     <div ref="threadEl" class="chat-thread">
       <p v-if="!messages.length" class="seu-muted" style="margin: auto 0; text-align: center">
-        No messages yet. Coordinate lobby shelf or dorm door drop-off without sharing phone numbers.
+        No messages yet.
       </p>
       <div
         v-for="msg in messages"
@@ -93,14 +91,14 @@ async function send() {
         v-model="draft"
         class="seu-input"
         type="text"
-        placeholder="Message anonymously (phone & WeChat masked)..."
+        placeholder="Write a message..."
       />
       <button type="submit" class="seu-btn seu-btn-primary" :disabled="sending || !draft.trim()">
         Send
       </button>
     </form>
     <div v-else class="chat-closed-note">
-      Anonymous chat automatically closes when the order is settled or before a runner accepts.
+      Chat is closed.
     </div>
   </div>
 </template>

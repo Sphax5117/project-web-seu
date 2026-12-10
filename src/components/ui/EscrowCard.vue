@@ -25,7 +25,7 @@ const props = defineProps({
   },
   note: {
     type: String,
-    default: "Funds are protected in SEU Campus Card escrow until delivery is confirmed.",
+    default: "",
   },
 });
 
@@ -41,33 +41,30 @@ const isFrozen = computed(() =>
 
 <template>
   <div class="escrow-card" :class="{ 'is-settled': isSettled, 'is-frozen': isFrozen }">
-    <div class="escrow-banner">
-      <div class="escrow-id-group">
-        <span class="escrow-chip mono">SEU CARD ESCROW</span>
-        <span class="escrow-account mono">ID · {{ seuId }}</span>
+    <div class="escrow-header">
+      <div class="escrow-title-row">
+        <span class="escrow-title">Campus Card Escrow</span>
         <span v-if="transactionId" class="escrow-tx mono">{{ transactionId }}</span>
       </div>
       <StatusBadge :status="escrowStatus" />
     </div>
 
-    <div class="escrow-body">
-      <p class="escrow-note">{{ note }}</p>
-
-      <div class="escrow-breakdown">
-        <div class="breakdown-line">
-          <span>Food Subtotal</span>
-          <span class="mono">¥{{ foodCost.toFixed(2) }}</span>
-        </div>
-        <div class="breakdown-line">
-          <span>Runner Delivery Fee</span>
-          <span class="mono">¥{{ activeDeliveryFee.toFixed(2) }}</span>
-        </div>
-        <div class="breakdown-total">
-          <span>Total Escrow</span>
-          <strong class="mono">¥{{ totalAmount.toFixed(2) }}</strong>
-        </div>
+    <div class="escrow-breakdown">
+      <div class="breakdown-line">
+        <span>Subtotal</span>
+        <span class="mono">¥{{ foodCost.toFixed(2) }}</span>
+      </div>
+      <div class="breakdown-line">
+        <span>Delivery</span>
+        <span class="mono">¥{{ activeDeliveryFee.toFixed(2) }}</span>
+      </div>
+      <div class="breakdown-total">
+        <span>Total</span>
+        <strong class="mono">¥{{ totalAmount.toFixed(2) }}</strong>
       </div>
     </div>
+
+    <p v-if="note" class="escrow-note">{{ note }}</p>
 
     <div v-if="$slots.actions" class="escrow-actions">
       <slot name="actions" />
@@ -80,9 +77,10 @@ const isFrozen = computed(() =>
   border-radius: var(--radius-md);
   border: 1px solid var(--escrow-border);
   background: var(--escrow-bg);
-  overflow: hidden;
+  padding: 1.25rem 1.35rem;
   display: flex;
   flex-direction: column;
+  gap: 0.9rem;
 }
 
 .escrow-card.is-settled {
@@ -95,53 +93,30 @@ const isFrozen = computed(() =>
   background: var(--danger-bg);
 }
 
-.escrow-banner {
-  background: var(--brand-primary);
-  color: var(--brand-primary-fg);
-  padding: 0.85rem 1.35rem;
+.escrow-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  border-bottom: 3px solid var(--brand-accent);
 }
 
-.escrow-id-group {
+.escrow-title-row {
   display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
 }
 
-.escrow-chip {
-  font-size: 0.72rem;
+.escrow-title {
   font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 0.24rem 0.6rem;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.96rem;
+  color: var(--text-primary);
 }
 
-.escrow-account,
 .escrow-tx {
-  font-size: 0.82rem;
-  opacity: 0.92;
-}
-
-.escrow-body {
-  padding: 1.25rem 1.35rem;
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 1.25rem;
-  align-items: center;
-}
-
-.escrow-note {
-  margin: 0;
-  font-size: 0.92rem;
-  line-height: var(--leading-body);
-  color: var(--text-secondary);
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .escrow-breakdown {
@@ -158,7 +133,7 @@ const isFrozen = computed(() =>
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   color: var(--text-secondary);
 }
 
@@ -170,28 +145,27 @@ const isFrozen = computed(() =>
   padding-top: 0.55rem;
   margin-top: 0.2rem;
   border-top: 1px solid var(--border-color);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 600;
 }
 
 .breakdown-total strong {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   color: var(--brand-primary);
 }
 
+.escrow-note {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: var(--leading-body);
+  color: var(--text-secondary);
+}
+
 .escrow-actions {
-  padding: 1rem 1.35rem 1.2rem;
-  border-top: 1px solid var(--escrow-border);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 0.9rem;
-}
-
-@media (max-width: 720px) {
-  .escrow-body {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

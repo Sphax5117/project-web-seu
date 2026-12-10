@@ -12,6 +12,7 @@ import PhotoUploader from "@/components/shared/PhotoUploader.vue";
 import { apiRequest } from "@/services/api";
 import { joinOrderRoom, leaveOrderRoom, onSocketEvent } from "@/services/socket";
 import { authState, isRunner, refreshUser } from "@/stores/auth";
+import { cleanAddress, cleanStallName, formatSoldOutRule } from "@/utils/format";
 
 const activeOrder = ref(null);
 const recentRuns = ref([]);
@@ -86,50 +87,38 @@ async function runAction(fn) {
 }
 
 function reportSoldOut(orderItemId) {
-  runAction(
-    () =>
-      apiRequest(`/orders/${activeOrder.value.orderId}/sold-out`, {
-        method: "POST",
-        body: JSON.stringify({ orderItemId }),
-      }),
-    "Sold-out strategy executed."
+  runAction(() =>
+    apiRequest(`/orders/${activeOrder.value.orderId}/sold-out`, {
+      method: "POST",
+      body: JSON.stringify({ orderItemId }),
+    })
   );
 }
 
 function dropOrder() {
-  runAction(
-    () => apiRequest(`/orders/${activeOrder.value.orderId}/drop`, { method: "POST" }),
-    "Order returned to open pool."
-  );
+  runAction(() => apiRequest(`/orders/${activeOrder.value.orderId}/drop`, { method: "POST" }));
 }
 
 function confirmPickup() {
-  runAction(
-    () =>
-      apiRequest(`/orders/${activeOrder.value.orderId}/pickup`, {
-        method: "POST",
-        body: JSON.stringify({ receiptPhotoUrl: receiptPhotoUrl.value }),
-      }),
-    "Canteen receipt uploaded. Navigate to dorm!"
+  runAction(() =>
+    apiRequest(`/orders/${activeOrder.value.orderId}/pickup`, {
+      method: "POST",
+      body: JSON.stringify({ receiptPhotoUrl: receiptPhotoUrl.value }),
+    })
   );
 }
 
 function uploadDropOff() {
-  runAction(
-    () =>
-      apiRequest(`/orders/${activeOrder.value.orderId}/deliver`, {
-        method: "POST",
-        body: JSON.stringify({ dropOffPhotoUrl: dropOffPhotoUrl.value }),
-      }),
-    "Drop-off proof uploaded! 15-minute buyer timer started."
+  runAction(() =>
+    apiRequest(`/orders/${activeOrder.value.orderId}/deliver`, {
+      method: "POST",
+      body: JSON.stringify({ dropOffPhotoUrl: dropOffPhotoUrl.value }),
+    })
   );
 }
 
 function simulateTimeout() {
-  runAction(
-    () => apiRequest(`/orders/${activeOrder.value.orderId}/expire-timer`, { method: "POST" }),
-    "SystemTimer timeout executed."
-  );
+  runAction(() => apiRequest(`/orders/${activeOrder.value.orderId}/expire-timer`, { method: "POST" }));
 }
 
 function appendMessage(msg) {
@@ -169,103 +158,83 @@ onUnmounted(() => {
 <template>
   <div class="seu-page">
     <div class="seu-container seu-stack-lg">
-      <PageHeader
-        eyebrow="MODULE 2 · UC-02 / UC-03 / UC-04 · ACTIVE RUNNER WORKBENCH"
-        title="Current Delivery &amp; Window Handling"
-        subtitle="Manage canteen window sold-out alerts, upload payment receipts, navigate Jiulonghu landmarks, and upload dorm drop-off proofs."
-      >
-        <template #actions>
-          <router-link :to="{ name: 'DeliveryAvailableOrder' }" class="seu-btn seu-btn-secondary">
-            ← Open Order Pool
-          </router-link>
-        </template>
-      </PageHeader>
+      <PageHeader title="Active delivery" />
 
       <BaseCard v-if="!isRunner">
         <p class="seu-muted">
-          Sign in with a verified Delivering Runner account (<code class="mono">GinkgoRunner_07</code>) on the Home page to access the active runner workbench.
+          Switch to a runner account on the Home page to manage deliveries.
         </p>
         <template #footer>
           <router-link :to="{ name: 'HomePage' }" class="seu-btn seu-btn-primary">
-            Go to Sign In →
+            Switch account
           </router-link>
         </template>
       </BaseCard>
 
-      <p v-else-if="loading" class="seu-muted">Loading runner workbench...</p>
+      <p v-else-if="loading" class="seu-muted">Loading delivery...</p>
 
       <template v-else>
         <p v-if="errorMsg" class="error-copy">{{ errorMsg }}</p>
 
         <BaseCard v-if="!activeOrder">
           <template #header>
-            <div class="seu-between">
-              <div>
-                <span class="seu-eyebrow">STANDBY</span>
-                <h2 class="card-h2">No Active Delivery Right Now</h2>
-              </div>
-              <StatusBadge status="OPEN" label="Ready for Pickup" />
-            </div>
+            <h2 class="card-h2">No active delivery</h2>
           </template>
           <p class="seu-muted">
-            Visit the Open Order Pool to claim a campus food delivery request on your route.
+            Accept an open order from the pool to start a delivery.
           </p>
           <template #footer>
             <router-link :to="{ name: 'DeliveryAvailableOrder' }" class="seu-btn seu-btn-primary">
-              Browse Open Orders →
+              Browse available orders
             </router-link>
           </template>
         </BaseCard>
 
         <template v-else>
-          <!-- Sold-Out 90s Timer Banner -->
+          <!-- Sold-Out 90s Timer -->
           <CountdownBanner
             v-if="activeOrder.status === 'SOLD_OUT_90S'"
-            title="Waiting for Ordering Student Replacement (90s)"
-            description="You flagged an item as sold out. Hold at the canteen window until the buyer picks a replacement or the timer expires (you receive ¥1.50 walking fee)."
+            title="Waiting for replacement choice"
+            description="Wait at the window for 90s while the buyer picks another dish or cancels."
             :seconds-left="secondsLeft"
             :total-seconds="90"
             :urgent="true"
-            tag="SOLD_OUT_90S"
           >
             <template #actions>
               <button type="button" class="seu-btn seu-btn-ghost seu-btn-sm" :disabled="busy" @click="simulateTimeout">
-                Simulate 90s Timeout (Demo)
+                Skip 90s timer
               </button>
             </template>
           </CountdownBanner>
 
-          <!-- 15m Buyer Confirmation Banner -->
+          <!-- 15m Buyer Confirmation -->
           <CountdownBanner
             v-if="activeOrder.status === 'DELIVERED_PENDING_CONFIRMATION'"
-            title="Drop-Off Proof Uploaded · Awaiting Buyer Confirmation"
-            description="When the ordering student confirms receipt (or after 15 minutes), escrow automatically releases funds to your Campus Card."
+            title="Waiting for buyer confirmation"
+            description="Funds release to your Campus Card once the buyer confirms, or after 15 minutes."
             :seconds-left="secondsLeft"
             :total-seconds="900"
             :urgent="false"
-            tag="DELIVERED_15M"
           >
             <template #actions>
               <button type="button" class="seu-btn seu-btn-ghost seu-btn-sm" :disabled="busy" @click="simulateTimeout">
-                Simulate 15m Auto-Release (Demo)
+                Skip 15m timer
               </button>
             </template>
           </CountdownBanner>
 
           <div class="seu-grid-2">
-            <!-- Left Column: Step-by-Step Runner Workflow -->
+            <!-- Left Column: Runner Workflow -->
             <div class="seu-stack">
               <BaseCard>
                 <template #header>
                   <div class="seu-between">
                     <div>
-                      <span class="seu-eyebrow">ORDER #{{ activeOrder.orderId }}</span>
-                      <h2 class="card-h2">{{ activeOrder.stall.canteenName }} · {{ activeOrder.stall.stallName }}</h2>
+                      <h2 class="card-h2">{{ cleanStallName(activeOrder.stall.stallName) }}</h2>
                       <p class="seu-muted" style="margin: 0.2rem 0 0">
-                        Buyer: <strong class="mono">{{ activeOrder.buyerPseudonym }}</strong> ·
-                        Fallback: <strong class="mono">{{ activeOrder.soldOutStrategy }}</strong>
+                        {{ activeOrder.stall.canteenName }} · Buyer: {{ activeOrder.buyerPseudonym }} · If sold out: {{ formatSoldOutRule(activeOrder.soldOutStrategy) }}
                       </p>
-                      <p v-if="activeOrder.deliveryNote" class="seu-muted" style="margin: 0.2rem 0 0; color: var(--brand-primary)">
+                      <p v-if="activeOrder.deliveryNote" style="margin: 0.25rem 0 0; color: var(--brand-primary); font-size: 0.9rem">
                         Note: {{ activeOrder.deliveryNote }}
                       </p>
                     </div>
@@ -276,7 +245,7 @@ onUnmounted(() => {
                 <!-- Step 1: ACCEPTED — At Canteen Window -->
                 <div v-if="activeOrder.status === 'ACCEPTED'" class="seu-stack">
                   <div class="seu-stack-sm">
-                    <span class="seu-label">Ordered Items at Window (Flag Sold Out if Missing)</span>
+                    <span class="seu-label">Items at window</span>
                     <div
                       v-for="item in activeOrder.items"
                       :key="item.orderItemId"
@@ -294,7 +263,7 @@ onUnmounted(() => {
                         :disabled="busy"
                         @click="reportSoldOut(item.orderItemId)"
                       >
-                        Mark Sold Out
+                        Sold out
                       </button>
                     </div>
                   </div>
@@ -302,7 +271,7 @@ onUnmounted(() => {
                   <PhotoUploader
                     v-model="receiptPhotoUrl"
                     kind="receipt"
-                    label="Step 1 · Upload Canteen Window Receipt Photo"
+                    label="Receipt photo"
                   />
 
                   <div class="seu-btn-row">
@@ -312,7 +281,7 @@ onUnmounted(() => {
                       :disabled="busy || !receiptPhotoUrl"
                       @click="confirmPickup"
                     >
-                      Confirm Pickup &amp; Start Navigation →
+                      Confirm pickup
                     </button>
                     <button
                       type="button"
@@ -320,22 +289,22 @@ onUnmounted(() => {
                       :disabled="busy"
                       @click="dropOrder"
                     >
-                      Drop Order to Pool
+                      Drop order
                     </button>
                   </div>
                 </div>
 
-                <!-- Step 2: PICKED_UP — Dorm Delivery Directions & Drop-Off -->
+                <!-- Step 2: PICKED_UP — Dorm Delivery -->
                 <div v-else-if="activeOrder.status === 'PICKED_UP'" class="seu-stack">
                   <div class="seu-subpanel seu-stack-sm">
                     <div class="seu-between">
-                      <strong>Delivery Directions</strong>
+                      <strong>Delivery route</strong>
                       <span class="mono" style="font-size: 0.84rem; color: var(--brand-primary); font-weight: 700">
-                        {{ activeOrder.route.distanceMeters }}m · ~{{ activeOrder.route.walkMinutes }} min walk
+                        {{ activeOrder.route.distanceMeters }}m · ~{{ activeOrder.route.walkMinutes }} min
                       </span>
                     </div>
                     <div class="seu-muted" style="font-size: 0.9rem">
-                      {{ activeOrder.stall.canteenName }} → <strong class="mono">{{ activeOrder.dropOffAddress }}</strong>
+                      To <strong>{{ cleanAddress(activeOrder.dropOffAddress) }}</strong>
                     </div>
                     <ol class="directions-list">
                       <li v-for="(step, idx) in activeOrder.route.landmarks || []" :key="idx">
@@ -347,7 +316,7 @@ onUnmounted(() => {
                   <PhotoUploader
                     v-model="dropOffPhotoUrl"
                     kind="dropoff"
-                    label="Step 2 · Upload Dorm Drop-Off Proof Photo"
+                    label="Drop-off photo"
                   />
 
                   <button
@@ -356,19 +325,19 @@ onUnmounted(() => {
                     :disabled="busy || !dropOffPhotoUrl"
                     @click="uploadDropOff"
                   >
-                    Complete Drop-Off &amp; Start 15m Timer →
+                    Mark delivered
                   </button>
                 </div>
 
                 <!-- Step 3: DELIVERED_PENDING_CONFIRMATION / SOLD_OUT_90S summary -->
                 <div v-else class="seu-subpanel seu-stack-sm">
                   <div class="seu-between">
-                    <strong>Drop-Off Destination</strong>
+                    <strong>Drop-off</strong>
                     <span class="mono" style="font-size: 0.84rem; color: var(--brand-primary); font-weight: 700">
                       {{ activeOrder.route.distanceMeters }}m · ~{{ activeOrder.route.walkMinutes }} min
                     </span>
                   </div>
-                  <div class="mono" style="font-size: 0.9rem">{{ activeOrder.dropOffAddress }}</div>
+                  <div style="font-size: 0.92rem">{{ cleanAddress(activeOrder.dropOffAddress) }}</div>
                 </div>
               </BaseCard>
 
@@ -378,17 +347,14 @@ onUnmounted(() => {
                 :delivery-fee="activeOrder.deliveryFee"
                 :escrow-status="activeOrder.escrow?.escrowStatus || 'HELD'"
                 :transaction-id="activeOrder.escrow?.transactionId || ''"
-                note="Upon buyer confirmation (or 15m auto-release), total escrow reimbursement + your delivery fee settles to your Campus Card."
+                note="Released to your Campus Card once the buyer confirms."
               />
             </div>
 
-            <!-- Right Column: Live Anonymous Chat -->
+            <!-- Right Column: Chat -->
             <BaseCard>
               <template #header>
-                <div>
-                  <span class="seu-eyebrow">PSEUDONYM CHAT</span>
-                  <h2 class="card-h2">Coordinate Drop-Off Privately</h2>
-                </div>
+                <h2 class="card-h2">Chat</h2>
               </template>
 
               <OrderChatPanel
@@ -403,27 +369,24 @@ onUnmounted(() => {
           </div>
         </template>
 
-        <!-- Recent Runner History -->
+        <!-- Recent Deliveries -->
         <BaseCard v-if="recentRuns.length">
           <template #header>
-            <div>
-              <span class="seu-eyebrow">RUNNER LOG</span>
-              <h2 class="card-h2">Recent Deliveries &amp; Compensations</h2>
-            </div>
+            <h2 class="card-h2">Recent deliveries</h2>
           </template>
           <div class="seu-stack-sm">
             <div v-for="run in recentRuns" :key="run.orderId" class="seu-subpanel seu-between">
               <div>
-                <strong class="mono">#{{ run.orderId }}</strong> · {{ run.stallName }}
-                <span class="seu-muted" style="margin-left: 0.4rem">{{ run.dropOffAddress }}</span>
+                <strong>{{ cleanStallName(run.stallName) }}</strong>
+                <span class="seu-muted" style="margin-left: 0.5rem">{{ cleanAddress(run.dropOffAddress) }}</span>
               </div>
               <div class="seu-row">
                 <StatusBadge :status="run.status" />
                 <span class="mono" style="font-weight: 700; color: var(--brand-primary)">
                   {{
                     run.compensationAmount > 0
-                      ? `+¥${run.compensationAmount.toFixed(2)} comp`
-                      : `+¥${run.deliveryFee.toFixed(2)} fee`
+                      ? `+¥${run.compensationAmount.toFixed(2)}`
+                      : `+¥${run.deliveryFee.toFixed(2)}`
                   }}
                 </span>
               </div>

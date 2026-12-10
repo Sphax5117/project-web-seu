@@ -13,6 +13,7 @@ import PhotoUploader from "@/components/shared/PhotoUploader.vue";
 import { apiRequest } from "@/services/api";
 import { joinOrderRoom, leaveOrderRoom, onSocketEvent } from "@/services/socket";
 import { authState, refreshUser, setLatestOrderId } from "@/stores/auth";
+import { cleanAddress, cleanStallName, formatSoldOutRule } from "@/utils/format";
 
 const route = useRoute();
 const router = useRouter();
@@ -30,11 +31,11 @@ const secondsLeft = ref(0);
 let tickInterval = null;
 
 const LIFECYCLE_STEPS = [
-  { key: "PENDING", label: "Pending Pool" },
-  { key: "ACCEPTED", label: "Runner Accepted" },
-  { key: "PICKED_UP", label: "Picked Up" },
-  { key: "DELIVERED_PENDING_CONFIRMATION", label: "At Drop-Off" },
-  { key: "COMPLETED", label: "Settled" },
+  { key: "PENDING", label: "Placed" },
+  { key: "ACCEPTED", label: "Accepted" },
+  { key: "PICKED_UP", label: "Picked up" },
+  { key: "DELIVERED_PENDING_CONFIRMATION", label: "Delivered" },
+  { key: "COMPLETED", label: "Done" },
 ];
 
 const activeStepIndex = computed(() => {
@@ -114,53 +115,40 @@ async function runAction(fn) {
 }
 
 function cancelOrder() {
-  runAction(
-    () => apiRequest(`/orders/${order.value.orderId}/cancel`, { method: "POST" }),
-    "Order cancelled and Campus Card balance updated."
-  );
+  runAction(() => apiRequest(`/orders/${order.value.orderId}/cancel`, { method: "POST" }));
 }
 
 function chooseReplacement(replacementMenuItemId) {
-  runAction(
-    () =>
-      apiRequest(`/orders/${order.value.orderId}/substitute`, {
-        method: "POST",
-        body: JSON.stringify({
-          orderItemId: soldOutItem.value.orderItemId,
-          replacementMenuItemId,
-        }),
+  runAction(() =>
+    apiRequest(`/orders/${order.value.orderId}/substitute`, {
+      method: "POST",
+      body: JSON.stringify({
+        orderItemId: soldOutItem.value.orderItemId,
+        replacementMenuItemId,
       }),
-    "Replacement confirmed! Runner notified."
+    })
   );
 }
 
 function confirmReceipt() {
-  runAction(
-    () => apiRequest(`/orders/${order.value.orderId}/confirm`, { method: "POST" }),
-    "Receipt confirmed! Escrow funds released to runner."
-  );
+  runAction(() => apiRequest(`/orders/${order.value.orderId}/confirm`, { method: "POST" }));
 }
 
 function submitDispute() {
-  runAction(
-    () =>
-      apiRequest(`/orders/${order.value.orderId}/dispute`, {
-        method: "POST",
-        body: JSON.stringify({
-          reason: disputeReason.value,
-          evidencePhotoUrl: disputePhotoUrl.value,
-        }),
+  runAction(() =>
+    apiRequest(`/orders/${order.value.orderId}/dispute`, {
+      method: "POST",
+      body: JSON.stringify({
+        reason: disputeReason.value,
+        evidencePhotoUrl: disputePhotoUrl.value,
       }),
-    "Dispute submitted. Escrow frozen for Admin arbitration."
+    })
   );
   showDisputeForm.value = false;
 }
 
 function simulateTimeout() {
-  runAction(
-    () => apiRequest(`/orders/${order.value.orderId}/expire-timer`, { method: "POST" }),
-    "SystemTimer timeout executed."
-  );
+  runAction(() => apiRequest(`/orders/${order.value.orderId}/expire-timer`, { method: "POST" }));
 }
 
 function appendMessage(msg) {
@@ -210,46 +198,45 @@ onUnmounted(() => {
   <div class="seu-page">
     <div class="seu-container seu-stack-lg">
       <PageHeader
-        :eyebrow="order ? `ORDER #${order.orderId} · LIVE TRACKING` : 'ORDER DETAIL'"
-        :title="order ? `${order.stall.stallName}` : 'Live Order Tracker'"
-        :subtitle="order ? `${order.stall.canteenName} → ${order.dropOffAddress}` : ''"
+        :title="order ? cleanStallName(order.stall.stallName) : 'Order'"
+        :subtitle="order ? `Order ${order.orderId} · ${order.stall.canteenName}` : ''"
       >
         <template #actions>
           <router-link :to="{ name: 'ClientOrderList' }" class="seu-btn seu-btn-secondary">
-            ← All Orders
+            ← Orders
           </router-link>
         </template>
       </PageHeader>
 
       <BaseCard v-if="!authState.user">
-        <p class="seu-muted">Please sign in to inspect and manage this order.</p>
+        <p class="seu-muted">Sign in to view this order.</p>
         <template #footer>
           <button type="button" class="seu-btn seu-btn-primary" @click="router.push({ name: 'HomePage' })">
-            Sign In on Home →
+            Sign in
           </button>
         </template>
       </BaseCard>
 
-      <p v-else-if="loading" class="seu-muted">Loading order status from MySQL...</p>
+      <p v-else-if="loading" class="seu-muted">Loading order...</p>
 
       <BaseCard v-else-if="errorMsg && !order" variant="danger">
         <p style="margin: 0">{{ errorMsg }}</p>
       </BaseCard>
 
       <template v-else-if="order">
-        <!-- Lifecycle Stepper -->
+        <!-- Order Progress -->
         <BaseCard>
           <div class="seu-between">
             <div class="stepper">
               <div
                 v-for="(step, idx) in LIFECYCLE_STEPS"
                 :key="step.key"
-                class="step-chip"
+                class="step-item"
                 :class="{
                   'is-done': idx <= activeStepIndex && order.status !== 'CANCELLED',
                 }"
               >
-                <span class="mono step-idx">{{ idx + 1 }}</span>
+                <span class="mono step-dot">{{ idx + 1 }}</span>
                 <span>{{ step.label }}</span>
               </div>
             </div>
@@ -258,15 +245,14 @@ onUnmounted(() => {
           <p v-if="errorMsg" class="error-copy">{{ errorMsg }}</p>
         </BaseCard>
 
-        <!-- UC-03: 90s Sold-Out Live Prompt Banner -->
+        <!-- 90s Sold-Out Live Prompt -->
         <CountdownBanner
           v-if="order.status === 'SOLD_OUT_90S' && soldOutItem"
-          :title="`Sold Out at Window: ${soldOutItem.itemName}`"
-          description="Pick another available dish from the same stall within 90 seconds, or cancel (runner receives ¥1.50 walking compensation)."
+          :title="`Sold out: ${soldOutItem.itemName}`"
+          description="Pick a replacement within 90s or cancel (¥1.50 runner fee)."
           :seconds-left="secondsLeft"
           :total-seconds="90"
           :urgent="true"
-          tag="SOLD_OUT_90S"
         >
           <template #actions>
             <div class="seu-stack" style="width: 100%">
@@ -279,10 +265,7 @@ onUnmounted(() => {
                   <div>
                     <strong>{{ alt.name }}</strong>
                     <div class="mono seu-muted" style="font-size: 0.82rem">
-                      ¥{{ alt.price.toFixed(2) }} (Diff:
-                      {{ alt.price - soldOutItem.unitPrice >= 0 ? "+" : "" }}¥{{
-                        (alt.price - soldOutItem.unitPrice).toFixed(2)
-                      }})
+                      ¥{{ alt.price.toFixed(2) }}
                     </div>
                   </div>
                   <button
@@ -291,7 +274,7 @@ onUnmounted(() => {
                     :disabled="busy"
                     @click="chooseReplacement(alt.itemId)"
                   >
-                    Swap Dish
+                    Swap
                   </button>
                 </div>
               </div>
@@ -302,7 +285,7 @@ onUnmounted(() => {
                   :disabled="busy"
                   @click="cancelOrder"
                 >
-                  Cancel Order (¥1.50 Walking Fee)
+                  Cancel order (¥1.50 fee)
                 </button>
                 <button
                   type="button"
@@ -310,26 +293,25 @@ onUnmounted(() => {
                   :disabled="busy"
                   @click="simulateTimeout"
                 >
-                  Simulate 90s Timeout (Demo)
+                  Skip 90s timer
                 </button>
               </div>
             </div>
           </template>
         </CountdownBanner>
 
-        <!-- UC-05: 15-Minute Delivery Confirmation Banner -->
+        <!-- 15-Minute Delivery Confirmation -->
         <CountdownBanner
           v-if="order.status === 'DELIVERED_PENDING_CONFIRMATION'"
-          title="Your meal has arrived! Confirm receipt within 15 minutes."
-          :description="`Runner ${order.runnerPseudonym} uploaded drop-off proof at ${order.dropOffAddress}. Confirm to release escrow, or report a problem with photo evidence.`"
+          title="Meal delivered"
+          :description="`${order.runnerPseudonym} left your order at ${cleanAddress(order.dropOffAddress)}. Confirm within 15 minutes.`"
           :seconds-left="secondsLeft"
           :total-seconds="900"
           :urgent="false"
-          tag="DELIVERED_15M"
         >
           <template #actions>
             <button type="button" class="seu-btn seu-btn-primary" :disabled="busy" @click="confirmReceipt">
-              Confirm Receipt &amp; Release Escrow
+              Confirm receipt
             </button>
             <button
               type="button"
@@ -337,32 +319,29 @@ onUnmounted(() => {
               :disabled="busy"
               @click="showDisputeForm = !showDisputeForm"
             >
-              Report Problem (Freeze Escrow)
+              Report problem
             </button>
             <button type="button" class="seu-btn seu-btn-ghost seu-btn-sm" :disabled="busy" @click="simulateTimeout">
-              Simulate 15m Auto-Release (Demo)
+              Skip 15m timer
             </button>
           </template>
         </CountdownBanner>
 
-        <!-- Inline Dispute Submission Form -->
+        <!-- Dispute Submission Form -->
         <BaseCard v-if="showDisputeForm && order.status === 'DELIVERED_PENDING_CONFIRMATION'" variant="danger">
           <template #header>
-            <div>
-              <span class="seu-eyebrow">UC-05 ALT · FREEZE ESCROW &amp; DISPUTE</span>
-              <h2 class="card-h2">Report Missing or Damaged Order</h2>
-            </div>
+            <h2 class="card-h2">Report a problem</h2>
           </template>
 
           <label class="seu-field">
-            <span class="seu-label">What happened?</span>
+            <span class="seu-label">Describe the issue</span>
             <textarea v-model="disputeReason" class="seu-textarea" />
           </label>
 
           <PhotoUploader
             v-model="disputePhotoUrl"
             kind="dispute"
-            label="Evidence Photo (Required)"
+            label="Photo evidence"
           />
 
           <template #footer>
@@ -373,7 +352,7 @@ onUnmounted(() => {
                 :disabled="busy || !disputePhotoUrl"
                 @click="submitDispute"
               >
-                Submit Dispute &amp; Freeze Escrow
+                Submit dispute
               </button>
               <button type="button" class="seu-btn seu-btn-ghost" @click="showDisputeForm = false">
                 Cancel
@@ -383,21 +362,15 @@ onUnmounted(() => {
         </BaseCard>
 
         <div class="seu-grid-2">
-          <!-- Left Column: Items, Escrow, Proofs -->
+          <!-- Left Column: Items, Escrow, Photos -->
           <div class="seu-stack">
             <BaseCard>
               <template #header>
-                <div class="seu-between">
-                  <div>
-                    <span class="seu-eyebrow">ORDER SUMMARY</span>
-                    <h2 class="card-h2">Items &amp; Destination</h2>
-                  </div>
-                  <StatusBadge :status="order.soldOutStrategy" />
-                </div>
+                <h2 class="card-h2">Order details</h2>
               </template>
 
-              <div class="seu-stack-sm">
-                <div v-for="item in order.items" :key="item.orderItemId" class="seu-subpanel seu-between">
+              <div class="order-items-list">
+                <div v-for="item in order.items" :key="item.orderItemId" class="order-item-row">
                   <div>
                     <span class="mono">{{ item.quantity }}×</span> {{ item.itemName }}
                   </div>
@@ -410,19 +383,19 @@ onUnmounted(() => {
 
               <div class="seu-subpanel seu-stack-sm">
                 <div class="seu-between">
-                  <span class="seu-muted">Buyer Pseudonym</span>
-                  <strong class="mono">{{ order.buyerPseudonym }}</strong>
+                  <span class="seu-muted">Runner</span>
+                  <span style="font-weight: 600">{{ order.runnerPseudonym || "Waiting" }}</span>
                 </div>
                 <div class="seu-between">
-                  <span class="seu-muted">Runner Pseudonym</span>
-                  <strong class="mono">{{ order.runnerPseudonym || "Waiting in Pool..." }}</strong>
+                  <span class="seu-muted">Drop-off</span>
+                  <span style="font-weight: 600">{{ cleanAddress(order.dropOffAddress) }}</span>
                 </div>
                 <div class="seu-between">
-                  <span class="seu-muted">Drop-Off Spot</span>
-                  <strong class="mono">{{ order.dropOffAddress }}</strong>
+                  <span class="seu-muted">If sold out</span>
+                  <span>{{ formatSoldOutRule(order.soldOutStrategy) }}</span>
                 </div>
                 <div v-if="order.deliveryNote" class="seu-between">
-                  <span class="seu-muted">Delivery Note</span>
+                  <span class="seu-muted">Note</span>
                   <span>{{ order.deliveryNote }}</span>
                 </div>
               </div>
@@ -441,52 +414,45 @@ onUnmounted(() => {
                     :disabled="busy"
                     @click="cancelOrder"
                   >
-                    Cancel Free &amp; Refund Escrow
+                    Cancel order
                   </button>
                 </template>
               </EscrowCard>
             </BaseCard>
 
-            <!-- Proof Photos Card -->
             <BaseCard v-if="order.proof || order.dispute">
               <template #header>
-                <div>
-                  <span class="seu-eyebrow">VERIFICATION EVIDENCE</span>
-                  <h2 class="card-h2">Canteen Receipt &amp; Drop-Off Photos</h2>
-                </div>
+                <h2 class="card-h2">Photos</h2>
               </template>
 
               <div class="seu-grid-2-tight">
                 <div v-if="order.proof?.receiptPhotoUrl" class="proof-box">
-                  <span class="seu-label">Canteen Receipt</span>
-                  <img :src="order.proof.receiptPhotoUrl" alt="Canteen receipt proof" />
+                  <span class="seu-label">Receipt</span>
+                  <img :src="order.proof.receiptPhotoUrl" alt="Receipt" />
                 </div>
                 <div v-if="order.proof?.dropOffPhotoUrl" class="proof-box">
-                  <span class="seu-label">Dorm Drop-Off Proof</span>
-                  <img :src="order.proof.dropOffPhotoUrl" alt="Drop-off proof" />
+                  <span class="seu-label">Drop-off</span>
+                  <img :src="order.proof.dropOffPhotoUrl" alt="Drop-off" />
                 </div>
               </div>
 
               <div v-if="order.dispute" class="seu-subpanel seu-stack-sm">
                 <div class="seu-between">
-                  <strong>Dispute #{{ order.dispute.disputeId }}</strong>
+                  <strong>Dispute {{ order.dispute.disputeId }}</strong>
                   <StatusBadge :status="order.dispute.status" />
                 </div>
                 <p class="seu-muted" style="margin: 0">{{ order.dispute.reason }}</p>
-                <p v-if="order.dispute.resolutionDecision" class="mono" style="margin: 0; color: var(--success-fg)">
-                  Admin Decision: {{ order.dispute.resolutionDecision }}
+                <p v-if="order.dispute.resolutionDecision" style="margin: 0; color: var(--success-fg); font-weight: 600">
+                  Resolution: {{ order.dispute.resolutionDecision }}
                 </p>
               </div>
             </BaseCard>
           </div>
 
-          <!-- Right Column: Anonymous Pseudonym Chat -->
+          <!-- Right Column: Chat -->
           <BaseCard>
             <template #header>
-              <div>
-                <span class="seu-eyebrow">PRIVACY-FIRST COORDINATION</span>
-                <h2 class="card-h2">Anonymous Pseudonym Chat</h2>
-              </div>
+              <h2 class="card-h2">Chat</h2>
             </template>
 
             <OrderChatPanel
@@ -513,30 +479,58 @@ onUnmounted(() => {
 .stepper {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 1rem;
+  align-items: center;
 }
 
-.step-chip {
+.step-item {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-color);
-  background: var(--bg-elevated);
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 600;
 }
 
-.step-chip.is-done {
-  background: var(--escrow-bg);
-  border-color: var(--escrow-border);
-  color: var(--escrow-fg);
+.step-item.is-done {
+  color: var(--brand-primary);
 }
 
-.step-idx {
+.step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  font-size: 0.76rem;
   font-weight: 700;
+}
+
+.step-item.is-done .step-dot {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary-fg);
+}
+
+.order-items-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.order-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.order-item-row:last-child {
+  border-bottom: none;
 }
 
 .replacement-grid {
