@@ -11,7 +11,7 @@ import OrderChatPanel from "@/components/shared/OrderChatPanel.vue";
 import PhotoUploader from "@/components/shared/PhotoUploader.vue";
 import { apiRequest } from "@/services/api";
 import { joinOrderRoom, leaveOrderRoom, onSocketEvent } from "@/services/socket";
-import { authState, isRunner, pushToast, refreshUser } from "@/stores/auth";
+import { authState, isRunner, refreshUser } from "@/stores/auth";
 
 const activeOrder = ref(null);
 const recentRuns = ref([]);
@@ -71,14 +71,13 @@ async function fetchActiveRun() {
   }
 }
 
-async function runAction(fn, toastText) {
+async function runAction(fn) {
   busy.value = true;
   errorMsg.value = "";
   try {
     await fn();
     await fetchActiveRun();
     await refreshUser();
-    if (toastText) pushToast("Runner Update", toastText, "brand");
   } catch (err) {
     errorMsg.value = err.message;
   } finally {

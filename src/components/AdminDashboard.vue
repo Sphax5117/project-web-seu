@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, reactive, ref } from "vue";
 import { BaseCard, PageHeader, StatusBadge } from "@/components/ui";
 import { apiRequest } from "@/services/api";
 import { onSocketEvent } from "@/services/socket";
-import { isAdmin, pushToast } from "@/stores/auth";
+import { isAdmin } from "@/stores/auth";
 
 const activeTab = ref("disputes"); // 'disputes' | 'users'
 const disputes = ref([]);
@@ -42,7 +42,6 @@ async function resolveDispute(disputeId, decision) {
       method: "POST",
       body: JSON.stringify({ decision, note: adminNotes[disputeId] || "" }),
     });
-    pushToast("Dispute Resolved", `Arbitrated ${disputeId} (${decision}).`, "success");
     await loadAdminData();
   } catch (err) {
     errorMsg.value = err.message;
@@ -56,7 +55,6 @@ async function verifyUser(userId) {
   errorMsg.value = "";
   try {
     await apiRequest(`/admin/users/${userId}/verify`, { method: "POST" });
-    pushToast("User Verified", "SEU account verified for platform access.", "success");
     await loadAdminData();
   } catch (err) {
     errorMsg.value = err.message;

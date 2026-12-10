@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { BaseCard, EscrowCard, StatusBadge } from "@/components/ui";
 import { apiRequest } from "@/services/api";
-import { authState, loginUser, pushToast, setLatestOrderId } from "@/stores/auth";
+import { authState, loginUser, setLatestOrderId } from "@/stores/auth";
 
 const route = useRoute();
 const router = useRouter();
@@ -152,7 +152,6 @@ async function placeOrder() {
     });
     authState.user.balance = Number(data.newBalance);
     setLatestOrderId(data.order.orderId);
-    pushToast("Order Placed", `Order #${data.order.orderId} posted to the Jiulonghu runner pool.`, "escrow");
     router.push({ name: "ClientOrderItem", params: { id: data.order.orderId } });
   } catch (err) {
     errorMsg.value = err.message;

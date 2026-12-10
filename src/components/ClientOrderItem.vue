@@ -12,7 +12,7 @@ import OrderChatPanel from "@/components/shared/OrderChatPanel.vue";
 import PhotoUploader from "@/components/shared/PhotoUploader.vue";
 import { apiRequest } from "@/services/api";
 import { joinOrderRoom, leaveOrderRoom, onSocketEvent } from "@/services/socket";
-import { authState, pushToast, refreshUser, setLatestOrderId } from "@/stores/auth";
+import { authState, refreshUser, setLatestOrderId } from "@/stores/auth";
 
 const route = useRoute();
 const router = useRouter();
@@ -94,7 +94,7 @@ async function fetchOrder(id) {
   }
 }
 
-async function runAction(fn, successMsg) {
+async function runAction(fn) {
   busy.value = true;
   errorMsg.value = "";
   try {
@@ -106,7 +106,6 @@ async function runAction(fn, successMsg) {
       await fetchOrder(route.params.id);
     }
     await refreshUser();
-    if (successMsg) pushToast("Order Updated", successMsg, "escrow");
   } catch (err) {
     errorMsg.value = err.message;
   } finally {

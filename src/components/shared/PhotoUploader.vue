@@ -18,9 +18,9 @@ const errorMsg = ref("");
 const fileInput = ref(null);
 
 const sampleMap = {
-  receipt: "/demo-photos/sample-receipt.svg",
-  dropoff: "/demo-photos/sample-dropoff.svg",
-  dispute: "/demo-photos/sample-dispute.svg",
+  receipt: "/demo-photos/sample-receipt.jpg",
+  dropoff: "/demo-photos/sample-dropoff.jpg",
+  dispute: "/demo-photos/sample-dispute.jpg",
 };
 
 const sampleUrl = computed(() => sampleMap[props.kind] || sampleMap.receipt);

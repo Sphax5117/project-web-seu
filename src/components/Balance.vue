@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from "vue";
 import { BaseCard, PageHeader, StatusBadge } from "@/components/ui";
 import { apiRequest } from "@/services/api";
 import { onSocketEvent } from "@/services/socket";
-import { authState, pushToast, refreshUser } from "@/stores/auth";
+import { authState, refreshUser } from "@/stores/auth";
 
 const summary = ref(null);
 const loading = ref(true);
@@ -30,13 +30,12 @@ async function topUp(amount) {
   toppingUp.value = true;
   errorMsg.value = "";
   try {
-    const data = await apiRequest("/balance/topup", {
+    await apiRequest("/balance/topup", {
       method: "POST",
       body: JSON.stringify({ amount }),
     });
     await refreshUser();
     await fetchBalance();
-    pushToast("Campus Card Top-Up", `Added +¥${amount}. New balance: ¥${data.balance.toFixed(2)}.`, "success");
   } catch (err) {
     errorMsg.value = err.message;
   } finally {

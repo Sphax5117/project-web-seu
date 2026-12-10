@@ -41,10 +41,10 @@ export const isAdmin = computed(() => authState.user?.role === "ADMIN");
 
 export function pushToast(title, message, tone = "escrow") {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  authState.toasts.push({ id, title, message, tone });
+  authState.toasts.splice(0, authState.toasts.length, { id, title, message, tone });
   setTimeout(() => {
     dismissToast(id);
-  }, 5500);
+  }, 3000);
 }
 
 export function dismissToast(id) {
@@ -70,16 +70,12 @@ function bindGlobalSocketListeners() {
     }
   });
 
-  onSocketEvent("order:updated", ({ orderId, status, reason }) => {
-    if (!authState.user) return;
+  onSocketEvent("order:updated", ({ orderId, status }) => {
+    if (!authState.user || authState.user.role !== "ORDERING_STUDENT") return;
     if (status === "SOLD_OUT_90S") {
       pushToast("90s Sold-Out Alert", `Order ${orderId} needs a dish replacement.`, "warning");
-    } else if (reason === "SOLD_OUT_90S_TIMEOUT") {
-      pushToast("90s Timer Expired", `Order ${orderId} auto-cancelled with compensation.`, "danger");
     } else if (status === "DELIVERED_PENDING_CONFIRMATION") {
-      pushToast("Food Delivered", `Order ${orderId} arrived! Please confirm within 15m.`, "escrow");
-    } else if (status === "COMPLETED") {
-      pushToast("Escrow Settled", `Order ${orderId} completed and escrow released.`, "success");
+      pushToast("Order Arrived", `Order ${orderId} is ready for 15m confirmation.`, "escrow");
     }
   });
 }
@@ -118,7 +114,6 @@ export async function loginUser(seuId, password) {
     authState.user = data.user;
     writeCachedUser(data.user);
     identifySocketUser(data.user);
-    pushToast("Signed In", `Welcome ${data.user.pseudonym} (${data.user.role}).`, "escrow");
     return data.user;
   } finally {
     authState.loading = false;

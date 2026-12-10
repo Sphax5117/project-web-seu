@@ -4,7 +4,7 @@ import { useRouter } from "vue-router";
 import { BaseCard, PageHeader, StatusBadge } from "@/components/ui";
 import { apiRequest } from "@/services/api";
 import { onSocketEvent } from "@/services/socket";
-import { authState, isRunner, pushToast } from "@/stores/auth";
+import { authState, isRunner } from "@/stores/auth";
 
 const router = useRouter();
 const orders = ref([]);
@@ -34,7 +34,6 @@ async function acceptOrder(orderId) {
   errorMsg.value = "";
   try {
     await apiRequest(`/orders/${orderId}/accept`, { method: "POST" });
-    pushToast("Order Claimed", `You accepted Order #${orderId}. Anonymous chat opened.`, "brand");
     router.push({ name: "DeliveryCurrentOrder" });
   } catch (err) {
     errorMsg.value = err.message;
